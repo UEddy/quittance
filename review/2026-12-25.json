@@ -1,0 +1,345 @@
+{
+ "about": "Leads a stand-in reviewer read on 25 December 2026, and the reasons written from public sources. No real auditor made these decisions.",
+ "how_chosen": "The 25 largest leads from each check, and the largest lead in every program that raised nine or more. The Kitchener-Waterloo YMCA was read as well. A lead with no reason here was left open.",
+ "reviewed": [
+  "recipient:name:global fund to fight aids tuberculosis malaria",
+  "recipient:name:suncor energy products",
+  "recipient:bn:872308499",
+  "recipient:bn:815781448",
+  "recipient:name:united nations multidimensional integrated stabilization mission in mali",
+  "recipient:bn:119211282",
+  "recipient:name:iaea international atomic energy agency",
+  "recipient:name:un headquarters minusma",
+  "recipient:name:ifc international finance",
+  "recipient:name:nato north atlantic treaty organization",
+  "recipient:bn:101379949",
+  "recipient:name:united nations org stabilization",
+  "recipient:bn:851896985",
+  "recipient:bn:135275857",
+  "recipient:bn:812601631",
+  "recipient:name:united nations multidimentional",
+  "recipient:bn:894623206",
+  "recipient:bn:140093089",
+  "recipient:name:sept îles port authority",
+  "recipient:bn:863303137",
+  "recipient:name:clinton health access initiative",
+  "recipient:name:ministry of natural resources and forestry",
+  "recipient:name:asian development bank",
+  "recipient:bn:888043809",
+  "recipient:name:oecd organisation for economic operation and development",
+  "agreement:esdc-edsc/1586985/bn:119130383",
+  "agreement:hc-sc/2425-HQ-000005/bn:137411641",
+  "agreement:ic/511796/bn:783597685",
+  "agreement:nrcan-rncan/GH_CD_NS_01/bn:804947976",
+  "agreement:hc-sc/2021-HQ-000006/bn:891052094",
+  "agreement:csa-asc/2012/27/name:european space agency",
+  "agreement:esdc-edsc/16623423/bn:107506693",
+  "agreement:ic/511795/bn:703746693",
+  "agreement:hc-sc/2425-HQ-000003/bn:132633868",
+  "agreement:csa-asc/2020/12/name:european space agency",
+  "agreement:jus/13204950/name:legal aid ontario",
+  "agreement:hc-sc/1920-HQ-000072/bn:851211375",
+  "agreement:csa-asc/2017/3/name:european space agency",
+  "agreement:esdc-edsc/16590390/bn:135780112",
+  "agreement:esdc-edsc/16588691/bn:119130383",
+  "agreement:esdc-edsc/17568726/bn:106906183",
+  "agreement:dfatd-maecd/7436610P010788001/name:global fund to fight aids tuberculosis malaria",
+  "agreement:tc/164415/bn:103937348",
+  "agreement:esdc-edsc/16465726/bn:139398374",
+  "agreement:cic/R213929101/bn:106987522",
+  "agreement:esdc-edsc/16587149/bn:868372368",
+  "agreement:esdc-edsc/17387523/bn:845074137",
+  "agreement:esdc-edsc/17388133/bn:106821705",
+  "agreement:dfatd-maecd/7465728P015657001/name:wfp world food programme",
+  "agreement:nrcan-rncan/2022PRT_013/name:forest resource improvement association of alberta",
+  "agreement:dfatd-maecd/7465833P015654001/name:unhcr united nations high commissioner for refugees",
+  "agreement:esdc-edsc/141-2020-2021-Q1-00071/bn:869515601",
+  "agreement:esdc-edsc/16648065/bn:871434478",
+  "agreement:ps-sp/24211/bn:107658114",
+  "agreement:nserc-crsng/110_2022_2023_Q2_4101/bn:107497273",
+  "agreement:cic/S183929212/bn:895788222",
+  "agreement:esdc-edsc/16407629/bn:819861964",
+  "agreement:hc-sc/1819-HQ-000046/name:gouvernement du québec ministère de la santé et des services sociaux",
+  "agreement:esdc-edsc/16408783/bn:819861964",
+  "agreement:pch/1375181/bn:100164995",
+  "agreement:esdc-edsc/18757948/bn:826901282",
+  "agreement:nrcan-rncan/STIP25-CLE/name:clean nova scotia foundation",
+  "agreement:esdc-edsc/16546012/bn:118830611",
+  "agreement:prairiescan/PC0008207/bn:107864258",
+  "agreement:hc-sc/1920-HQ-000041/bn:108032533",
+  "agreement:esdc-edsc/19532803/bn:795393891",
+  "agreement:cihr-irsc/186539/name:ctre hospitalier universitaire sainte justine",
+  "agreement:nserc-crsng/110_2022_2023_Q1_38/bn:119035988",
+  "agreement:nrcan-rncan/TP-205/bn:834739849",
+  "agreement:dfatd-maecd/7377699P005188001/name:undp united nations development programme",
+  "agreement:nrc-cnrc/967028/bn:803496488",
+  "agreement:ps-sp/23033/bn:121682967",
+  "agreement:dfo-mpo/500000903/bn:891878886",
+  "agreement:pch/1352117/name:gouvernement du québec ministère de l éducation",
+  "agreement:feddevontario/512934/bn:896290533",
+  "agreement:dfo-mpo/FP919-185010/bn:118888957",
+  "agreement:esdc-edsc/1571720/bn:108070871",
+  "agreement:acoa-apeca/217911/bn:875471468",
+  "recipient:bn:107572687"
+ ],
+ "quittances": [
+  {
+   "check": "went_quiet",
+   "reason": "department_renamed",
+   "because": "Global Affairs Canada used to put an organization's initials and a dash before its name. Newer rows give the name alone.",
+   "evidence": [
+    "Published rows for 'IAEA - International Atomic Energy Agency' until February 2023 and 'International Atomic Energy Agency' until March 2025, same department",
+    "Published rows for 'IDRC - International Development Research Centre' and 'International Development Research Centre', same department"
+   ],
+   "decided_by": "a stand-in reviewer, not a real auditor",
+   "department": "Global Affairs Canada",
+   "name_rule": "drop_before_dash"
+  },
+  {
+   "check": "went_quiet",
+   "reason": "department_renamed",
+   "because": "Global Affairs Canada's older rows cut long names partway. Newer rows carry the whole name.",
+   "evidence": [
+    "Published row 59145715: 'United Nations Org. Stabilization', titled as Canada's assessed contribution to MONUSCO",
+    "Published rows for 'United Nations Org. Stabilization Mission in the DR Congo' until July 2025, same department"
+   ],
+   "decided_by": "a stand-in reviewer, not a real auditor",
+   "department": "Global Affairs Canada",
+   "name_rule": "was_cut_short"
+  },
+  {
+   "check": "went_quiet",
+   "reason": "continues_as",
+   "because": "NATO is now published under its full name, with its headquarters in brackets.",
+   "evidence": [
+    "Published row 59150179"
+   ],
+   "decided_by": "a stand-in reviewer, not a real auditor",
+   "subject": "recipient:name:nato north atlantic treaty organization",
+   "continues_as": "name:north atlantic treaty organization nato headquarters"
+  },
+  {
+   "check": "went_quiet",
+   "reason": "continues_as",
+   "because": "In 2019 the Centre for Drug Research and Development and the NEOMED Institute joined to form adMare BioInnovations.",
+   "evidence": [
+    "https://biv.com/article/2019/06/canadian-life-science-innovators-cdrd-and-neomed-institute-merge-form-new-venture",
+    "https://www.biospace.com/cdrd-and-neomed-institute-join-forces-to-create-a-new-pan-canadian-enterprise-admare-bioinnovationscdrd-and-neomed-institute-join-forces-to-create-a-new-pan-canadian-enterprise-admare-bioinnovations",
+    "Published row 59376494"
+   ],
+   "decided_by": "a stand-in reviewer, not a real auditor",
+   "subject": "recipient:bn:851896985",
+   "continues_as": "bn:790529937"
+  },
+  {
+   "check": "went_quiet",
+   "reason": "continues_as",
+   "because": "Doctors Without Borders and Médecins sans frontières are the English and French names of one organization.",
+   "evidence": [
+    "Published row 59146153",
+    "Published rows from 2017 carry both names together: 'Médecins sans frontières/ Doctors without Borders'"
+   ],
+   "decided_by": "a stand-in reviewer, not a real auditor",
+   "subject": "recipient:bn:135275857",
+   "continues_as": "name:médecins sans frontières"
+  },
+  {
+   "check": "went_quiet",
+   "reason": "continues_as",
+   "because": "Lawyers Without Borders Canada and Avocats sans frontières Canada are the English and French names of one organization.",
+   "evidence": [
+    "Published row 59147148"
+   ],
+   "decided_by": "a stand-in reviewer, not a real auditor",
+   "subject": "recipient:bn:888043809",
+   "continues_as": "name:avocats sans frontières canada"
+  },
+  {
+   "check": "went_quiet",
+   "reason": "continues_as",
+   "because": "Canadian Pacific bought the Central Maine and Quebec Railway in 2020, and later agreements are under Canadian Pacific's number.",
+   "evidence": [
+    "https://railwaygazette.com/freight/canadian-pacific-completes-central-maine-and-quebec-railway-acquisition/56683.article",
+    "Published row 59773591"
+   ],
+   "decided_by": "a stand-in reviewer, not a real auditor",
+   "subject": "recipient:bn:812601631",
+   "continues_as": "bn:100769694"
+  },
+  {
+   "check": "went_quiet",
+   "reason": "continues_as",
+   "because": "In 2020 the Kitchener-Waterloo YMCA joined with Cambridge, Guelph and Stratford-Perth as the YMCA of Three Rivers, now funded under Cambridge's number.",
+   "evidence": [
+    "https://www.guelphy.org/en/about-the-y/mission-vision-and-values.aspx",
+    "https://amp.cbc.ca/news/canada/kitchener-waterloo/regional-ymca-merge-1.5752652"
+   ],
+   "decided_by": "a stand-in reviewer, not a real auditor",
+   "subject": "recipient:bn:107572687",
+   "continues_as": "bn:119307098"
+  },
+  {
+   "check": "went_quiet",
+   "reason": "continues_as",
+   "because": "Same port, with the words of its name in another order.",
+   "evidence": [
+    "Published row 59764898",
+    "https://www.canada.ca/en/transport-canada/news/2024/05/government-of-canada-announces-support-to-relieve-supply-chains-congestion-and-enhance-efficiency-at-the-port-of-sept-iles.html"
+   ],
+   "decided_by": "a stand-in reviewer, not a real auditor",
+   "subject": "recipient:name:sept îles port authority",
+   "continues_as": "name:port authority of sept îles"
+  },
+  {
+   "check": "went_quiet",
+   "reason": "continues_as",
+   "because": "The same Ontario ministry, published as the province from 2025.",
+   "evidence": [
+    "Published row 59470467"
+   ],
+   "decided_by": "a stand-in reviewer, not a real auditor",
+   "subject": "recipient:name:ministry of natural resources and forestry",
+   "continues_as": "name:province of ontario natural resources"
+  },
+  {
+   "check": "went_quiet",
+   "reason": "continues_as",
+   "because": "The same organization with one more word in its name, now funded by other departments.",
+   "evidence": [
+    "Published row 58702632",
+    "Published row 59311891"
+   ],
+   "decided_by": "a stand-in reviewer, not a real auditor",
+   "subject": "recipient:bn:140093089",
+   "continues_as": "name:sioux lookout area aboriginal employment training initiatives organization"
+  },
+  {
+   "check": "went_quiet",
+   "reason": "explained_once",
+   "because": "The UN closed its mission in Mali on 31 December 2023, so there is nothing left to fund.",
+   "evidence": [
+    "https://minusma.unmissions.org/en/node/48431",
+    "UN Security Council resolution 2690 (2023)"
+   ],
+   "decided_by": "a stand-in reviewer, not a real auditor",
+   "subject": "recipient:name:united nations multidimensional integrated stabilization mission in mali"
+  },
+  {
+   "check": "went_quiet",
+   "reason": "explained_once",
+   "because": "The UN closed its mission in Mali on 31 December 2023, so there is nothing left to fund.",
+   "evidence": [
+    "https://minusma.unmissions.org/en/node/48431",
+    "UN Security Council resolution 2690 (2023)"
+   ],
+   "decided_by": "a stand-in reviewer, not a real auditor",
+   "subject": "recipient:name:un headquarters minusma"
+  },
+  {
+   "check": "grew_by_amendment",
+   "reason": "program_design",
+   "because": "The program renews by extending the agreements it already has: its 26 agreements have been extended.",
+   "evidence": [
+    "https://search.open.canada.ca/qpnotes/record/esdc-edsc%2CEF_039_20260105"
+   ],
+   "decided_by": "a stand-in reviewer, not a real auditor",
+   "program": "Student Work Placement",
+   "max_yearly_times": 1.5
+  },
+  {
+   "check": "grew_by_amendment",
+   "reason": "program_design",
+   "because": "This stream of the Student Work Placement Program renews by extending the agreements it already has.",
+   "evidence": [
+    "https://search.open.canada.ca/qpnotes/record/esdc-edsc%2CEF_039_20260105"
+   ],
+   "decided_by": "a stand-in reviewer, not a real auditor",
+   "program": "Innovative Work-Integrated Learning",
+   "max_yearly_times": 1.5
+  },
+  {
+   "check": "grew_by_amendment",
+   "reason": "program_design",
+   "because": "Budget 2025 funded two more years from 2026-27, and existing agreements were extended to March 2028.",
+   "evidence": [
+    "https://search.open.canada.ca/qpnotes/record/esdc-edsc%2CEF_039_20260105",
+    "Published row 59064369"
+   ],
+   "decided_by": "a stand-in reviewer, not a real auditor",
+   "program": "Youth Employment and Skills Strategy",
+   "max_yearly_times": 1.5,
+   "started_from": "2025-01-01"
+  },
+  {
+   "check": "grew_by_amendment",
+   "reason": "program_design",
+   "because": "One centre runs the program under one agreement, and the department has extended it.",
+   "evidence": [
+    "https://search.open.canada.ca/briefingt/record/esdc-edsc%2C2025%20NHQ%20000394",
+    "https://www.canada.ca/en/employment-social-development/corporate/reports/evaluations/future-skills-2018-to-2023.html"
+   ],
+   "decided_by": "a stand-in reviewer, not a real auditor",
+   "program": "Future Skills",
+   "max_yearly_times": 1.5
+  },
+  {
+   "check": "grew_by_amendment",
+   "reason": "program_design",
+   "because": "Budget 2022 renewed the five clusters, with set maximums for each, under the agreements they already had.",
+   "evidence": [
+    "https://www.canada.ca/en/innovation-science-economic-development/news/2023/02/government-of-canada-announces-renewed-funding-for-the-global-innovation-clusters.html"
+   ],
+   "decided_by": "a stand-in reviewer, not a real auditor",
+   "program": "Global Innovation Clusters",
+   "max_yearly_times": 1.7
+  },
+  {
+   "check": "grew_by_amendment",
+   "reason": "program_design",
+   "because": "Indigenous partners' funding decisions are approved a year at a time and carried out by amending existing agreements.",
+   "evidence": [
+    "https://www.canada.ca/en/employment-social-development/corporate/reports/evaluations/horizontal-indigenous-early-learning-child-care.html"
+   ],
+   "decided_by": "a stand-in reviewer, not a real auditor",
+   "program": "IELCC First Nations",
+   "max_yearly_times": 1.5
+  },
+  {
+   "check": "grew_by_amendment",
+   "reason": "program_design",
+   "because": "Budget 2024 extended the three-year program by two years, under the same agreements.",
+   "evidence": [
+    "https://search.open.canada.ca/qpnotes/record/esdc-edsc%2CSUPPS_EWDOL_DEC2024_002"
+   ],
+   "decided_by": "a stand-in reviewer, not a real auditor",
+   "program": "Migrant Worker Support Program",
+   "max_yearly_times": 1.5,
+   "started_from": "2022-01-01"
+  },
+  {
+   "check": "grew_by_amendment",
+   "reason": "program_design",
+   "because": "Canada Service Corps extended its first agreements during the pandemic, before its 2022 call for proposals.",
+   "evidence": [
+    "https://www.canada.ca/en/employment-social-development/corporate/reports/evaluations/csc-evaluation-2024.html"
+   ],
+   "decided_by": "a stand-in reviewer, not a real auditor",
+   "program": "CSC - Opportunities - Regional and Local",
+   "max_yearly_times": 1.5,
+   "started_to": "2021-12-31"
+  },
+  {
+   "check": "grew_by_amendment",
+   "reason": "program_design",
+   "because": "Core funding runs up to four years. The 2025 agreements were first published for three months, then amended to the full term.",
+   "evidence": [
+    "https://www.canada.ca/en/canadian-heritage/services/funding/sport-support/application-guidelines.html",
+    "Published row 58627927"
+   ],
+   "decided_by": "a stand-in reviewer, not a real auditor",
+   "program": "Sport Support Program - National Sport Organizations",
+   "max_yearly_times": 1.5,
+   "started_from": "2025-04-01"
+  }
+ ]
+}

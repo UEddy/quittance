@@ -17,7 +17,7 @@ class Decision:
 def ask(lead: checks.Lead) -> str:
     f = lead.facts
     return (f"Has {lead.check.replace('_', ' ')} been cleared for {f['recipient']} "
-            f"in {f.get('program') or 'any program'}? {lead.subject}")
+            f"in {f.get('program') or 'any program'} at {f.get('department')}? {lead.subject}")
 
 
 class Auditor:

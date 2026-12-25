@@ -130,6 +130,16 @@ def test_a_program_reason_covers_more_years_but_not_more_money_per_year(db, fill
     assert "2020-12-31 to 2024-12-31" in seen["Longer"].why
 
 
+def test_a_reason_covers_only_the_period_its_source_covers(db, fill, meko):
+    fill(*grown())
+    (first,) = Auditor("auditor-1", db, meko).look("grew_by_amendment")
+    for span, raised in (({"started_from": "2025-01-01"}, True), ({"started_to": "2019-12-31"}, True), ({"started_from": "2020-01-01"}, False)):
+        reviewer, memory_id, _ = clear(meko, first, reason="program_design", program="Program A", subject=None,
+                                       max_yearly_times=1.5, **span)
+        reviewer.approve(first, memory_id)
+        assert Auditor("auditor-2", db, meko).look("grew_by_amendment")[0].raised == raised
+
+
 def test_a_cleared_lead_comes_back_when_the_money_grows_past_the_reason(db, fill, meko):
     fill(*grown())
     (first,) = Auditor("auditor-1", db, meko).look("grew_by_amendment")

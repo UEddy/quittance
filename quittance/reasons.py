@@ -42,6 +42,8 @@ class Quittance:
     name_rule: str | None = None        # which of NAME_RULES gives the new name (department_renamed only)
     max_value: float | None = None      # stops applying once the value passes this
     max_yearly_times: float | None = None  # a program that pays by extending: how much more per year is still ordinary
+    started_from: str | None = None     # only agreements that started in this span, where the source covers no others
+    started_to: str | None = None
     decided_on: str = field(default_factory=lambda: dt.date.today().isoformat())
     id: str = field(default_factory=lambda: uuid.uuid4().hex[:12])
 
@@ -111,6 +113,9 @@ def fits(c: Quittance, lead: Lead, db) -> tuple[bool, str]:
             return False, "It covers a different program."
         if (lead.facts.get("program_percent") or 100) < 80:
             return False, "Most of this recipient's money came from other programs."
+        started = str(lead.facts.get("starts_on"))
+        if (c.started_from and started < c.started_from) or (c.started_to and started > c.started_to):
+            return False, f"The source covers agreements from another period, and this one started {started}."
         if c.max_yearly_times is not None:
             return _extended(c, lead)
     elif c.reason == "department_renamed":
