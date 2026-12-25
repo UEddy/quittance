@@ -1,0 +1,13 @@
+{
+  "check": "went_quiet",
+  "reason": "continues_as",
+  "subject": "recipient:bn:107572687",
+  "continues_as": "bn:119307098",
+  "because": "In 2020 the Kitchener-Waterloo YMCA joined with Cambridge, Guelph and Stratford-Perth as the YMCA of Three Rivers, which is funded under Cambridge's business number.",
+  "evidence": [
+    "https://www.guelphy.org/en/about-the-y/mission-vision-and-values.aspx",
+    "https://amp.cbc.ca/news/canada/kitchener-waterloo/regional-ymca-merge-1.5752652",
+    "Published rows for bn:119307098: Cambridge until 2020, Three Rivers from April 2021"
+  ],
+  "decided_by": "a stand-in reviewer, not a real auditor"
+}

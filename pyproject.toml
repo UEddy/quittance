@@ -1,0 +1,18 @@
+[project]
+name = "quittance"
+version = "0.1.0"
+description = "Public grants, audited by agents that remember what has already been explained."
+requires-python = ">=3.11"
+dependencies = ["psycopg[binary]>=3.2"]
+
+[project.optional-dependencies]
+test = ["pytest>=8"]
+
+[project.scripts]
+quittance = "quittance.__main__:main"
+
+[tool.setuptools]
+packages = ["quittance"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]

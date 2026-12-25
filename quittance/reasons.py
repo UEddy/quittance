@@ -1,0 +1,166 @@
+"""Why a lead was cleared, written so another agent can test whether the reason fits its own lead.
+
+A quittance never silences a lead by itself. The agent finds it in shared memory, then checks it
+against the records: same check, same recipient or program, and the condition it was given still true.
+"""
+import datetime as dt
+import json
+import re
+import uuid
+from dataclasses import asdict, dataclass, field
+
+from .checks import Lead
+
+REASONS = {
+    "continues_as": "The organization carries on under another name or number.",
+    "department_renamed": "The department changed how it writes names, so one organization has two.",
+    "program_design": "The program works this way by design.",
+    "record_error": "The published record is wrong.",
+    "explained_once": "This one case has a documented explanation.",
+}
+# How a department's old way of writing a name maps to the new one. A quittance can name one of these
+# rules but can never carry code or a pattern of its own.
+NAME_RULES = {
+    "drop_before_dash": "The old name put initials and a dash first: 'IAEA - International Atomic Energy Agency'.",
+    "was_cut_short": "The old name stops partway: 'UN Support to the African Union' for '... Mission in Somalia'.",
+}
+MARK = "quittance-record:"
+WITHDRAWN = "quittance-withdrawn:"
+
+
+@dataclass(frozen=True)
+class Quittance:
+    check: str
+    reason: str
+    because: str
+    decided_by: str
+    evidence: tuple[str, ...]
+    subject: str | None = None          # one lead
+    program: str | None = None          # every lead in a program (program_design only)
+    continues_as: str | None = None     # recipient_key of the successor (continues_as only)
+    department: str | None = None       # every lead in a department (department_renamed only)
+    name_rule: str | None = None        # which of NAME_RULES gives the new name (department_renamed only)
+    max_value: float | None = None      # stops applying once the value passes this
+    max_yearly_times: float | None = None  # a program that pays by extending: how much more per year is still ordinary
+    decided_on: str = field(default_factory=lambda: dt.date.today().isoformat())
+    id: str = field(default_factory=lambda: uuid.uuid4().hex[:12])
+
+    def __post_init__(self):
+        if self.reason not in REASONS:
+            raise ValueError(f"unknown reason {self.reason!r}")
+        if not self.evidence:
+            raise ValueError("a quittance needs at least one source")
+        if (self.reason == "program_design") != (self.program is not None):
+            raise ValueError("a program is named when, and only when, the program's design is the reason")
+        if self.reason == "program_design" and self.check == "grew_by_amendment" and not self.max_yearly_times:
+            raise ValueError("say how much more per year is still ordinary for this program")
+        if (self.reason == "continues_as") != (self.continues_as is not None):
+            raise ValueError("a successor is named when, and only when, the recipient continues as another")
+        renamed = self.department is not None and self.name_rule in NAME_RULES
+        if (self.reason == "department_renamed") != renamed:
+            raise ValueError("a department and a known name rule go with a department's change of names, and only that")
+        if [self.program, self.subject, self.department].count(None) != 2:
+            raise ValueError("a quittance covers one lead, one program or one department's names")
+
+    def text(self) -> str:
+        """A sentence a person can read, then the record an agent can test."""
+        record = {k: v for k, v in asdict(self).items() if v is not None}
+        return (f"Cleared {self.check.replace('_', ' ')} for {self.subject or self.program or self.department}. "
+                f"{self.because}\n{MARK} {json.dumps(record, sort_keys=True)}")
+
+
+def withdrawal_text(quittance_id: str, because: str, decided_by: str) -> str:
+    record = {"id": quittance_id, "because": because, "decided_by": decided_by}
+    return (f"Withdrawn: quittance {quittance_id} no longer holds. {because}\n"
+            f"{WITHDRAWN} {json.dumps(record, sort_keys=True)}")
+
+
+def _records(texts, mark):
+    for text in texts:
+        for body in re.findall(rf"^{re.escape(mark)} (\{{.*\}})\s*$", text, re.M):
+            try:
+                yield json.loads(body)
+            except json.JSONDecodeError:
+                continue
+
+
+def withdrawn_ids(texts) -> set[str]:
+    return {r.get("id") for r in _records(texts, WITHDRAWN)}
+
+
+def read(texts) -> list[Quittance]:
+    """Quittances in these memories, without the withdrawn ones. Malformed records are ignored."""
+    withdrawn = withdrawn_ids(texts)
+    found = {}
+    for record in _records(texts, MARK):
+        try:
+            c = Quittance(**{**record, "evidence": tuple(record.get("evidence", ()))})
+        except (TypeError, ValueError):
+            continue
+        if c.id not in withdrawn:
+            found[c.id] = c
+    return list(found.values())
+
+
+def fits(c: Quittance, lead: Lead, db) -> tuple[bool, str]:
+    """Does this reason explain this lead, going by the records as they are now?"""
+    if c.check != lead.check:
+        return False, "It was given for a different check."
+    if c.reason == "program_design":
+        if c.program != lead.facts.get("program"):
+            return False, "It covers a different program."
+        if (lead.facts.get("program_percent") or 100) < 80:
+            return False, "Most of this recipient's money came from other programs."
+        if c.max_yearly_times is not None:
+            return _extended(c, lead)
+    elif c.reason == "department_renamed":
+        return _renamed(c, lead, db)
+    elif c.subject != lead.subject:
+        return False, "It covers a different case."
+    value = lead.facts.get("current_value")
+    if c.max_value is not None and value is not None and value > c.max_value:
+        return False, f"The value has passed ${c.max_value:,.0f}, the most this reason covered."
+    if c.reason == "continues_as":
+        return _funded_later(db, "recipient_key = %s", (c.continues_as,), lead)
+    return True, REASONS[c.reason]
+
+
+def _extended(c: Quittance, lead: Lead) -> tuple[bool, str]:
+    """More years on the same terms is the program's design. More money per year is not."""
+    f = lead.facts
+    times = f.get("yearly_times")
+    if times is None:
+        return False, "The dates in the records can't show whether it only ran longer."
+    if times > c.max_yearly_times:
+        return False, (f"It pays {times:g} times as much per year as at first, and this reason covers "
+                       f"up to {c.max_yearly_times:g}.")
+    return True, (f"The end date moved from {f['first_end']} to {f['last_end']}, and the yearly amount is "
+                  f"{times:g} times the first one.")
+
+
+def _renamed(c: Quittance, lead: Lead, db) -> tuple[bool, str]:
+    f = lead.facts
+    if c.department != f.get("department"):
+        return False, "It covers a different department."
+    name, pattern = f["recipient"], "{}"
+    if c.name_rule == "drop_before_dash":
+        if " - " not in name:
+            return False, "This name isn't written the old way."
+        name = name.split(" - ", 1)[1]
+    else:
+        if len(name.split()) < 3:
+            return False, "This name is too short to tell which longer name it became."
+        pattern = "{} %"
+    key = db.execute("select grants.name_key(%s)", (name,)).fetchone()[0]
+    return _funded_later(db, "name_key like %s and department = %s", (pattern.format(key), c.department), lead)
+
+
+def _funded_later(db, where: str, values: tuple, lead: Lead) -> tuple[bool, str]:
+    """The records have to show the new name still being funded. `where` is ours, never from a quittance."""
+    count, last, name = db.execute(
+        f"select count(*), max(starts_on), (array_agg(recipient order by starts_on desc))[1] "
+        f"from grants.latest_version where {where} and last_seen >= %s and starts_on > %s",
+        (*values, lead.facts["cutoff"], lead.facts["last_start"])).fetchone()
+    if not count:
+        return False, "The records show no recent funding under the name it points to."
+    return True, f"The records show {count} later agreement{'s' if count > 1 else ''} as {name}, the latest from {last}."

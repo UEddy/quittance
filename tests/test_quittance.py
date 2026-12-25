@@ -1,0 +1,213 @@
+import pytest
+from conftest import row
+
+from quittance import checks
+from quittance.agents import Auditor, Reviewer
+from quittance.reasons import Quittance, read
+from quittance.memory import NoSharedMemory
+
+
+def grown(ref="R1", name="Acme Inc.", now="5000000", program="Program A", end="2024-12-31"):
+    return (row(ref, name, "1000000", "2020-01-01", program=program, end="2020-12-31"),
+            row(ref, name, now, "2020-01-01", amendment=2, program=program, end=end))
+
+
+def quiet():
+    old = [row(f"Q{y}", "Oldname Ltd", "3000000", f"{y}-01-01", bn="119130383") for y in (2010, 2011, 2012)]
+    return *old, row("N1", "Newname Corp", "100", "2024-01-01", bn="107572687")
+
+
+def clear(meko, decision, **kw):
+    c = Quittance(**dict(check=decision.lead.check, reason="explained_once", because="It is documented.",
+                         decided_by="test reviewer", evidence=("a source",), subject=decision.lead.subject) | kw)
+    reviewer = Reviewer("reviewer", meko)
+    return reviewer, reviewer.propose(decision, c), c
+
+
+def test_amended_totals_are_not_summed(db, fill):
+    fill(*grown())
+    (lead,) = checks.run(db, "grew_by_amendment")
+    assert (lead.facts["first_value"], lead.facts["current_value"]) == (1_000_000, 5_000_000)
+
+
+def test_an_amendment_published_under_a_new_number_is_the_same_agreement(db, fill):
+    fill(row("094-2019-2020-Q4-S213924003", "Acme", "1000000", "2020-04-01"),
+         row("094-2022-2023-Q4-S213924003", "Acme", "9000000", "2020-04-01", amendment=4),
+         row("141-2019-2020-Q1-00012", "Acme", "5", "2020-04-01"),
+         row("141-2022-2023-Q1-00012", "Acme", "7", "2020-04-01"))
+    assert db.execute("select count(*) from grants.latest_version").fetchone()[0] == 3
+    assert len(checks.run(db, "grew_by_amendment")) == 1
+
+
+def test_reused_reference_numbers_stay_apart(db, fill):
+    fill(row("R1", "Small Co", "1000", "2020-01-01"),
+         row("R1", "Big Co", "9000000", "2020-01-01", amendment=1))
+    assert checks.run(db, "grew_by_amendment") == []
+
+
+def test_placeholder_business_numbers_do_not_join_strangers(db, fill):
+    fill(row("A", "One Co", "1", "2020-01-01", bn="000000000"), row("B", "Two Co", "1", "2020-01-01", bn="-"))
+    assert db.execute("select count(distinct recipient_key) from grants.rows").fetchone()[0] == 2
+
+
+def test_numbers_that_fail_the_check_digit_are_not_business_numbers(db, fill):
+    fill(row("A", "World Bank", "1", "2020-01-01", bn="320000000"), row("B", "Red Cross", "1", "2020-01-01", bn="320000000"),
+         row("C", "YMCA", "1", "2020-01-01", bn="107572687RR0001"))
+    keys = {r[0] for r in db.execute("select recipient_key from grants.rows")}
+    assert keys == {"name:world bank", "name:red cross", "bn:107572687"}
+
+
+def test_same_file_loads_once(db, fill):
+    assert fill(*grown()) == 2
+    assert fill(*grown()) == 0
+
+
+def test_a_lead_can_be_rerun_and_notices_a_change(db, fill):
+    fill(*grown())
+    packet = checks.run(db, "grew_by_amendment")[0].packet()
+    assert checks.replay(db, packet)
+    fill(row("R1", "Acme Inc.", "7000000", "2020-01-01", amendment=3))
+    assert not checks.replay(db, packet)
+
+
+@pytest.mark.parametrize("name", checks.REFUSED)
+def test_refuses_what_the_file_cannot_show(db, name):
+    with pytest.raises(checks.Refused):
+        checks.run(db, name)
+
+
+def test_refuses_to_compare_across_a_part_of_the_file(db, fill):
+    fill(*quiet(), only="one department")
+    with pytest.raises(checks.Refused, match="one department"):
+        checks.run(db, "went_quiet")
+
+
+def test_an_amendment_is_a_sign_of_life(db, fill):
+    fill(*quiet(), row("Q2012", "Oldname Ltd", "3000000", "2012-01-01", bn="119130383", amendment=1) | {
+        "amendment_date": "2023-06-01"})
+    assert checks.run(db, "went_quiet") == []
+
+
+def test_an_organization_funded_later_under_a_second_number_did_not_go_quiet(db, fill):
+    fill(*quiet(), row("N2", "OLDNAME LIMITED", "5", "2023-01-01", bn="119307098"))
+    assert checks.run(db, "went_quiet") == []
+
+
+def test_second_agent_does_not_raise_what_was_cleared(db, fill, meko):
+    fill(*grown())
+    (first,) = Auditor("auditor-1", db, meko).look("grew_by_amendment")
+    assert first.raised
+    reviewer, memory_id, c = clear(meko, first)
+
+    (before,) = Auditor("auditor-2", db, meko).look("grew_by_amendment")
+    assert before.raised, "a reason nobody approved must not clear anything"
+
+    reviewer.approve(first, memory_id)
+    (after,) = Auditor("auditor-2", db, meko).look("grew_by_amendment")
+    assert not after.raised and after.quittance == c.id
+    (alone,) = Auditor("auditor-2", db, NoSharedMemory()).look("grew_by_amendment")
+    assert alone.raised
+
+
+def test_program_reason_covers_the_program_and_nothing_else(db, fill, meko):
+    fill(*grown("R1", "Acme"), *grown("R2", "Bolt"), *grown("R3", "Cog", program="Program B"))
+    first = Auditor("auditor-1", db, meko).look("grew_by_amendment")[0]
+    reviewer, memory_id, _ = clear(meko, first, reason="program_design", program="Program A", subject=None,
+                                   max_yearly_times=1.5)
+    reviewer.approve(first, memory_id)
+    raised = [d.lead.facts["recipient"] for d in Auditor("auditor-2", db, meko).look("grew_by_amendment") if d.raised]
+    assert raised == ["Cog"]
+
+
+def test_a_program_reason_covers_more_years_but_not_more_money_per_year(db, fill, meko):
+    fill(*grown("R1", "Longer"), *grown("R2", "Richer", end="2020-12-31"), *grown("R3", "Undated", end="2019-01-01"))
+    first = Auditor("auditor-1", db, meko).look("grew_by_amendment")[0]
+    reviewer, memory_id, _ = clear(meko, first, reason="program_design", program="Program A", subject=None,
+                                   max_yearly_times=1.5)
+    reviewer.approve(first, memory_id)
+    seen = {d.lead.facts["recipient"]: d for d in Auditor("auditor-2", db, meko).look("grew_by_amendment")}
+    assert [n for n, d in seen.items() if not d.raised] == ["Longer"]
+    assert "2020-12-31 to 2024-12-31" in seen["Longer"].why
+
+
+def test_a_cleared_lead_comes_back_when_the_money_grows_past_the_reason(db, fill, meko):
+    fill(*grown())
+    (first,) = Auditor("auditor-1", db, meko).look("grew_by_amendment")
+    reviewer, memory_id, _ = clear(meko, first, max_value=5_000_000)
+    reviewer.approve(first, memory_id)
+    fill(row("R1", "Acme Inc.", "9000000", "2020-01-01", amendment=3))
+    (later,) = Auditor("auditor-2", db, meko).look("grew_by_amendment")
+    assert later.raised and "5,000,000" in later.why
+
+
+def test_a_rename_is_checked_against_the_records(db, fill, meko):
+    fill(*quiet())
+    (first,) = Auditor("auditor-1", db, meko).look("went_quiet")
+    reviewer, wrong, _ = clear(meko, first, reason="continues_as", continues_as="bn:999999999")
+    reviewer.approve(first, wrong)
+    assert Auditor("auditor-2", db, meko).look("went_quiet")[0].raised
+    reviewer, right, _ = clear(meko, first, reason="continues_as", continues_as="bn:107572687")
+    reviewer.approve(first, right)
+    assert not Auditor("auditor-2", db, meko).look("went_quiet")[0].raised
+
+
+def test_a_withdrawn_reason_stops_working(db, fill, meko):
+    fill(*grown())
+    (first,) = Auditor("auditor-1", db, meko).look("grew_by_amendment")
+    reviewer, memory_id, c = clear(meko, first)
+    reviewer.approve(first, memory_id)
+    reviewer.withdraw(first.case, c.id, "The source was about another company.")
+    assert Auditor("auditor-2", db, meko).look("grew_by_amendment")[0].raised
+
+
+def test_a_withdrawal_counts_even_when_the_first_search_misses_it(db, fill, meko, monkeypatch):
+    fill(*grown())
+    (first,) = Auditor("auditor-1", db, meko).look("grew_by_amendment")
+    reviewer, memory_id, c = clear(meko, first)
+    reviewer.approve(first, memory_id)
+    reviewer.withdraw(first.case, c.id, "Wrong company.")
+    monkeypatch.setattr(meko, "approved", lambda case, agent, question: [
+        t for t in meko.shared if t.startswith("Withdrawn") == question.startswith("Withdrawn")])
+    (later,) = Auditor("auditor-2", db, meko).look("grew_by_amendment")
+    assert later.raised and "withdrawn" in later.why
+
+
+def test_a_successor_that_went_quiet_too_explains_nothing(db, fill, meko):
+    fill(*quiet(), row("O1", "Oldname Holdings", "5", "2013-01-01", bn="119307098"))
+    (first,) = Auditor("auditor-1", db, meko).look("went_quiet")
+    reviewer, memory_id, _ = clear(meko, first, reason="continues_as", continues_as="bn:119307098")
+    reviewer.approve(first, memory_id)
+    assert Auditor("auditor-2", db, meko).look("went_quiet")[0].raised
+
+
+@pytest.mark.parametrize("rule, old, new", [
+    ("drop_before_dash", "BP - Big Press", "Big Press"), ("was_cut_short", "Mission to the Moon", "Mission to the Moon and Back")])
+def test_one_reason_about_names_reaches_leads_the_reviewer_never_saw(db, fill, meko, rule, old, new):
+    def three(ref, name, org="dept-a"):
+        return [row(f"{ref}{y}", name, "3000000", f"{y}-01-01", org=org) for y in (2010, 2011, 2012)]
+    fill(*three("A", old), *three("B", old.replace("Moon", "Sun").replace("Big", "Old")), *three("C", "XY - Gone Body Entirely"),
+         *three("D", old.replace("Moon", "Sea").replace("Big", "New"), org="dept-b"),
+         *[row(f"N{i}", n, "5", "2024-01-01") for i, n in enumerate(
+             (new, new.replace("Moon", "Sun").replace("Big", "Old"), new.replace("Moon", "Sea").replace("Big", "New")))])
+    seen = Auditor("auditor-1", db, meko).look("went_quiet")
+    assert len(seen) == 4 and all(d.raised for d in seen)
+    first = next(d for d in seen if d.lead.facts["recipient"] == old)
+    reviewer, memory_id, _ = clear(meko, first, reason="department_renamed", subject=None,
+                                   department="dept-a", name_rule=rule)
+    reviewer.approve(first, memory_id)
+    second = Auditor("auditor-2", db, meko).look("went_quiet")
+    assert {d.lead.facts["recipient"] for d in second if not d.raised} == {old, old.replace("Moon", "Sun").replace("Big", "Old")}
+
+
+def test_an_unknown_name_rule_is_refused():
+    with pytest.raises(ValueError):
+        Quittance("went_quiet", "department_renamed", "x", "y", ("z",), department="d", name_rule="lambda n: n")
+
+
+def test_broken_records_are_ignored():
+    assert read(['quittance-record: {"id": "x"}', "quittance-record: {not json}", "plain words"]) == []
+
+
+def test_a_quittance_needs_a_source():
+    with pytest.raises(ValueError):
+        Quittance("went_quiet", "explained_once", "Trust me.", "someone", (), subject="s")
