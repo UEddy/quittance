@@ -177,6 +177,8 @@ def lead_page(lead: dict, quittances: dict, rows: list[dict]) -> str:
 <div class="sheet">
 <section><h2>How it was decided</h2><ol>{''.join(f'<li>{s}</li>' for s in steps)}</ol></section>
 {reason}
+</div>
+<div class="sheet long">
 <section class="wide"><h2>The rows behind it</h2>
 <p>{shown}</p>
 {doubt}{rows_table(rows)}</section>
@@ -223,7 +225,7 @@ reason is sealed in Meko. The next auditor finds it, tests it against the record
 <div class="count"><p id="tell" data-alone="{alone:,} leads raised when each auditor works alone." data-shared="{shared:,} leads raised when sealed reasons are shared. The {alone - shared} whole sticks are explained.">{shared:,} leads raised when sealed reasons are shared. The {alone - shared} whole sticks are explained.</p>
 <div class="switch" role="group" aria-label="Shared memory"><button type="button" data-set="alone" aria-pressed="false">Working alone</button><button type="button" data-set="remembering" aria-pressed="true">Sharing reasons</button></div></div>
 {field(leads)}
-<p class="key">Each stick is one lead, largest first. A split stick is still open. Choose one to see how it was decided.</p>
+<p class="key">Each stick is one lead, largest first. A split stick is still open.<span> Choose one to see how it was decided.</span></p>
 </section>
 <div class="sheet">
 <section><h2>{unseen} leads explained by reasons written about other leads</h2>

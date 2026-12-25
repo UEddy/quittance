@@ -56,6 +56,8 @@ a:hover { text-decoration-thickness: .13em; }
 
 .sheet { padding: clamp(2rem, 5vw, 4rem) clamp(1rem, 5vw, 4.5rem); display: grid; grid-template-columns: 1fr 1fr; gap: 3.2rem clamp(2rem, 6vw, 6rem); max-width: 92rem; }
 .sheet > * { min-width: 0; }
+.sheet.long { display: block; padding-top: 0; }
+.long section + section { margin-top: 3.2rem; }
 .wide { grid-column: 1 / span 2; }
 .sheet ol { margin: 0; padding-left: 1.3rem; max-width: var(--measure); }
 .sheet li { margin-bottom: .45rem; padding-left: .3rem; }
@@ -72,6 +74,7 @@ table { border-collapse: collapse; width: 100%; font-variant-numeric: lining-num
 th, td { text-align: left; padding: .5rem 1.4rem .5rem 0; vertical-align: top; border-bottom: 1px solid var(--rule); }
 thead th, thead td { vertical-align: bottom; font-weight: 600; border-bottom: 2px solid var(--ink); }
 .n { text-align: right; white-space: nowrap; }
+th.n { white-space: normal; min-width: 4.5rem; }
 th:last-child, td:last-child { padding-right: 0; }
 .result { max-width: 40rem; }
 .result th[scope] { font-weight: 400; }
@@ -101,7 +104,14 @@ footer p:last-child { margin: 0; }
   html { font-size: 106%; }
   .sheet { display: block; }
   .sheet > * { margin-bottom: 2.8rem; }
+  .bar { display: block; }
+  .bar nav { margin: .5rem 0 0; }
+  .count { display: block; }
+  .count p { margin-bottom: 1rem; }
+  #field { pointer-events: none; } /* too small to tap here, and the list below has them all */
+  .key span { display: none; }
   .hero { padding-left: 1rem; padding-right: 1rem; }
+  th, td { padding-right: .9rem; }
   .list td:nth-child(3), .list th:nth-child(3), .list .stick, .list thead td { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } #field .foil { transition: none; } }
