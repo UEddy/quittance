@@ -57,6 +57,66 @@ def test_numbers_that_fail_the_check_digit_are_not_business_numbers(db, fill):
     assert keys == {"name:world bank", "name:red cross", "bn:107572687"}
 
 
+def test_one_agreement_number_is_one_agreement_whatever_the_reference_says(db, fill):
+    """The Kitchener-Waterloo YMCA case: three quarters, three references, two start dates, one agreement."""
+    fill(row("094-2016-Q1-S143924003", "Y of KW", "8305500", "2016-03-31", number="S143924003"),
+         row("Q2 - S143924003", "Y of KW", "8415584", "2016-07-28", number="S143924003"),
+         row("Q4 - S143924003", "Y of KW", "8584451", "2017-01-23", number="S143924003"))
+    assert db.execute("select value, starts_on::text, versions from grants.latest_version").fetchall() == [(8584451, "2016-03-31", 3)]
+
+
+def test_a_renumbered_agreement_with_the_same_reference_is_counted_once(db, fill):
+    fill(row("GC-2016-Q4-0080", "IFC", "19700000", "2016-03-24", number="7062364D000772001"),
+         row("GC-2016-Q4-0080", "IFC", "19700000", "2016-03-24", number="5007062364P000715001"))
+    assert db.execute("select count(*) from grants.latest_version").fetchone()[0] == 1
+
+
+def test_two_agreements_that_share_a_reference_stay_two(db, fill):
+    fill(row("003-2019-2020-Q3-00007", "Space Agency", "2895934", "2020-01-01", number="2017/1(AWS)"),
+         row("003-2019-2020-Q3-00007", "Space Agency", "4489874", "2020-01-01", amendment=1, number="2017/1(ALT)"))
+    assert db.execute("select count(*) from grants.latest_version").fetchone()[0] == 2
+
+
+def test_a_reference_can_end_with_the_agreement_number(db, fill):
+    fill(row("180-2021-2022-Q2-CO1-R3-08", "Terra", "1500000", "2021-09-23", number="CO1-R3-08"),
+         row("180-2022-2023-Q3-CO1-R3-08", "Terra", "3000000", "2021-09-22", amendment=2))
+    assert db.execute("select value from grants.latest_version").fetchall() == [(3_000_000,)]
+
+
+def test_a_number_shared_by_many_recipients_is_a_program(db, fill):
+    fill(*[row(f"R{i}", f"Town {i}", "10", "2020-01-01", number="GCXE-2020") for i in range(7)])
+    assert db.execute("select count(distinct agreement) from grants.latest_version").fetchone()[0] == 7
+
+
+def test_rows_without_a_number_join_the_one_number_published_with_that_name(db, fill):
+    fill(row("A", "Y of KW", "1", "2020-01-01", bn="107572687"), row("B", "Y of KW", "1", "2016-01-01"),
+         row("C", "First Church", "1", "2020-01-01", bn="119130383"), row("D", "First Church", "1", "2020-01-01", bn="119307098"),
+         row("E", "First Church", "1", "2016-01-01"))
+    found = {r[0]: r[1:] for r in db.execute("select ref_number, recipient_key, matched_by_name, name_numbers from grants.rows")}
+    assert found["B"] == ("bn:107572687", True, 1)
+    assert found["E"] == ("name:first church", True, 2), "two organizations share the name, so nobody can say which one this is"
+
+
+def test_a_department_that_publishes_changes_never_looks_like_growth(db, fill):
+    fill(row("1910-1", "Health Centre", "100000", "2018-04-01", number="1819-SK-000045", org="isc-sac"),
+         row("1910-2", "Health Centre", "5000000", "2018-04-01", amendment=2, number="1819-SK-000045", org="isc-sac"),
+         row("1910-3", "Health Centre", "-9783", "2018-04-01", amendment=3, number="1819-SK-000045", org="isc-sac"))
+    assert db.execute("select value, value_is_floor from grants.latest_version").fetchall() == [(5000000, True)]
+    assert checks.run(db, "grew_by_amendment") == []
+
+
+def test_old_records_that_cannot_be_joined_stay_out_of_the_total(db, fill):
+    fill(*quiet(), row("094-2009-Q1-1788", "Oldname Ltd", "4000000", "2009-01-01", bn="119130383"))
+    (lead,) = checks.run(db, "went_quiet")
+    assert (lead.facts["current_value"], lead.facts["unjoined"], lead.facts["unjoined_value"]) == (9_000_000, 1, 4_000_000)
+
+
+def test_an_agreement_carried_on_under_another_name_did_not_go_quiet(db, fill):
+    fill(*quiet(), row("Q2012", "Quite Another Name", "5", "2023-06-01", bn="119307098", number="AG-77001"),
+         row("Q2012b", "Oldname Ltd", "5", "2012-01-01", bn="119130383", number="AG-77001"))
+    assert checks.run(db, "went_quiet") == []
+
+
 def test_same_file_loads_once(db, fill):
     assert fill(*grown()) == 2
     assert fill(*grown()) == 0

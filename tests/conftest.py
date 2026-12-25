@@ -10,11 +10,11 @@ from quittance.load import COLUMNS, load
 DSN = os.environ.get("TEST_DATABASE_URL", "")
 
 
-def row(ref, name, value, start, amendment=0, end=None, bn="", org="dept-a", program="Program A", kind="F"):
+def row(ref, name, value, start, amendment=0, end=None, bn="", org="dept-a", program="Program A", kind="F", number=""):
     return dict.fromkeys(COLUMNS, "") | dict(
         ref_number=ref, amendment_number=amendment, recipient_legal_name=name, agreement_value=value,
         agreement_start_date=start, agreement_end_date=end or start, recipient_business_number=bn,
-        owner_org=org, owner_org_title=f"{org} | {org} fr", prog_name_en=program, recipient_type=kind)
+        owner_org=org, owner_org_title=f"{org} | {org} fr", prog_name_en=program, agreement_number=number, recipient_type=kind)
 
 
 @pytest.fixture

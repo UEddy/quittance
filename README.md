@@ -10,24 +10,28 @@ A lead is something to look into. It is never a claim of wrongdoing.
 
 ## What shared memory changed
 
-A stand-in reviewer read 67 leads and sealed 22 reasons. A second auditor then ran the same two checks over the whole
+A stand-in reviewer read 79 leads and sealed 22 reasons. A second auditor then ran the same two checks over the whole
 file, 1,383,317 records, once with nothing shared and once with those reasons.
 
 | | Leads | Raised alone | Raised with shared reasons |
 |---|---:|---:|---:|
-| Leads the reviewer read | 67 | 67 | 39 |
-| Leads the reviewer never saw | 821 | 821 | 734 |
-| All | 888 | 888 | 773 |
+| Leads the reviewer read | 79 | 79 | 52 |
+| Leads the reviewer never saw | 1,195 | 1,195 | 1,106 |
+| All | 1,274 | 1,274 | 1,158 |
 
-The 87 leads in the middle row are the point. Nobody had looked at them, and a reason written about a different lead
+The 89 leads in the middle row are the point. Nobody had looked at them, and a reason written about a different lead
 explained them.
 
-Every dropped lead was checked by hand. On the first run six of them were wrong: a reason about youth employment
-agreements from 2025 had also cleared older ones its source says nothing about. A reason can now be limited to the years
-its source covers, and the table above is the second run. Each lead, reason and decision is in
-[`results/2026-12-25.json`](results/2026-12-25.json).
+Every lead, reason and decision is in [`results/2026-12-25.json`](results/2026-12-25.json). Two mistakes were found and
+fixed on the way there:
 
-This measures leads that a public source explains. It doesn't show that the 773 left are problems.
+- Six leads were dropped wrongly on the first run. A reason about youth employment agreements from 2025 had also cleared
+  older ones its source says nothing about. A reason can now be limited to the years its source covers.
+- Earlier runs counted some agreements more than once, because departments republish the same agreement under new
+  reference numbers. Agreements are now joined by their own number. A separate recount of the
+  raw file, written without this code, found no lead whose total is too high.
+
+This measures leads that a public source explains. It doesn't show that the 1,158 left are problems.
 
 ## How a reason is tested
 
@@ -77,10 +81,15 @@ To repeat the comparison and build the pages:
 ## What the records need before they can be trusted
 
 - `agreement_value` restates the total on every amendment, so rows are never summed.
-- Some departments publish each amendment under a new reference number. Those are joined by the ending of the number and
-  the start date. A few older records still can't be joined and may count twice.
+- Many departments publish each amendment under a new reference number. Rows are joined by the department's own agreement
+  number, and by the ending of the reference where that number is missing.
+- Older records are numbered only by their line in one quarter's list. They can't be joined to later amendments, so they are
+  shown on a lead's page but left out of its total.
+- Four departments publish the change on each amendment instead of the new total. Their largest single amount is used, so
+  their totals are a minimum, and they are left out of the growth check.
 - 19,701 rows carry a business number that fails its own check digit, such as 999999999. Those are ignored.
-- The same name with and without a number is treated as one organization when asking who went quiet.
+- A row with no business number takes the one published with exactly the same name, if there is only one. Each lead's page
+  says how many of its agreements rest on a name match.
 
 ## What it won't answer
 

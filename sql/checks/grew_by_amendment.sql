@@ -9,6 +9,6 @@ select 'agreement:' || l.owner_org || '/' || l.agreement || '/' || l.recipient_k
        array[f.row_id, l.row_id] as row_ids
 from grants.latest_version l
 join grants.first_version f using (owner_org, agreement, recipient_key)
-where l.amendment > 0 and f.value > 0
+where l.amendment > 0 and f.value > 0 and not l.value_is_floor
   and l.value >= %(times)s * f.value and l.value - f.value >= %(increase)s
 order by l.value - f.value desc, subject

@@ -31,7 +31,7 @@ def seal_all(reviewer: Reviewer, records: list[dict]) -> dict:
     return kept
 
 
-def audit(leads: list, memory, agent: str, dsn: str, workers: int = 6) -> list:
+def audit(leads: list, memory, agent: str, dsn: str, workers: int = 12) -> list:
     """One auditor's pass over every lead, on a few connections at once."""
     connections = queue.Queue()
     for _ in range(workers):

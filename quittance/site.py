@@ -81,9 +81,26 @@ def says(lead: dict) -> str:
         return (f"This agreement was first published at {money(f['first_value'])}. After {f['amendments']} "
                 f"amendment{'s' if f['amendments'] != 1 else ''} it stands at {money(f['current_value'])}, "
                 f"{f['times_larger']:g} times as much.")
-    return (f"{f['agreements']} agreements worth {money(f['current_value'])} were published under this name over "
-            f"{f['years']} different years. The last one started on {day(f['last_start'])}, and nothing has been published since"
-            f"{' then' if f['last_seen'] == f['last_start'] else ' ' + day(f['last_seen'])}.")
+    since = "then" if f["last_seen"] == f["last_start"] else day(f["last_seen"])
+    return (f"{f['agreements']} agreements worth {'at least ' if f['floors'] else ''}{money(f['current_value'])}, started in "
+            f"{f['years']} different years. The last one started on {day(f['last_start'])}, and nothing has been published since {since}.")
+
+
+def doubts(f: dict) -> list[str]:
+    """What the records leave uncertain about who this is and how much it was."""
+    out = []
+    if f.get("matched_by_name"):
+        some = f"{f['matched_by_name']} of its agreements carry" if f["matched_by_name"] > 1 else "One of its agreements carries"
+        out.append(f"{some} no business number and {'are' if f['matched_by_name'] > 1 else 'is'} matched by exact name alone.")
+    if (f.get("name_numbers") or 0) > 1:
+        out.append(f"A name it uses is published under {f['name_numbers']} business numbers, so another organization's money could be missing or mixed in.")
+    if f.get("floors"):
+        out.append("One or more of its agreements is with a department that publishes changes instead of totals. We count the largest single amount, "
+                   "so the real total may be higher.")
+    if f.get("unjoined"):
+        out.append(f"{f['unjoined']} older record{'s' if f['unjoined'] > 1 else ''}, {money(f['unjoined_value'])} in all, can't be joined to "
+                   f"later amendments. They are left out of the total.")
+    return out
 
 
 def covers(q: dict) -> str:
@@ -126,6 +143,7 @@ def lead_page(lead: dict, quittances: dict, rows: list[dict]) -> str:
     where = escape(f["department"] or "an unnamed department") + (f", {escape(f['program'])}" if f.get("program") else "")
     shown = (f"The first and latest published versions of one agreement with {where}." if lead["check"] == "grew_by_amendment"
              else f"Its {'20 largest agreements' if f['agreements'] > 20 else 'agreements'}, most of the money coming from {where}.")
+    doubt = "".join(f"<p>{escape(d)}</p>" for d in doubts(f))
     q, whole = quittances.get(lead["quittance"]), not lead["raised_shared"]
     name = f["recipient"]
     verdict = "Left alone, because a reason fits" if whole else "Still open"
@@ -148,7 +166,7 @@ def lead_page(lead: dict, quittances: dict, rows: list[dict]) -> str:
                  escape(dated(lead["why"]).replace("Quittance ", "Reason ")),
                  "The lead was raised for a person to look into."]
         if lead["reviewed"]:
-            steps.append("The stand-in reviewer read it and found no public source that explains it, so it stays open.")
+            steps.append("The stand-in reviewer read it too, and left it open.")
     return page(f"{name}: {verdict.lower()}", f"""<article class="lead">
 <div class="table-cloth">
 <h1>{escape(name)}</h1>
@@ -161,7 +179,7 @@ def lead_page(lead: dict, quittances: dict, rows: list[dict]) -> str:
 {reason}
 <section class="wide"><h2>The rows behind it</h2>
 <p>{shown}</p>
-{rows_table(rows)}</section>
+{doubt}{rows_table(rows)}</section>
 <section class="wide"><h2>Run it again</h2>
 <p>This is the exact query. It has no model in it, so it gives the same lead every time until the records change.</p>
 <details><summary>Show the query</summary><pre><code>{escape(check.sql.strip())}</code></pre></details></section>
@@ -193,7 +211,7 @@ def index(data: dict) -> str:
         f'<td>{OPEN[r["check"]]}</td><td class="n">{money(r["facts"]["current_value"])}</td>'
         f'<td>{"Still open" if r["raised_shared"] else "Explained"}</td></tr>' for r in leads)
     result = "".join(
-        f"<tr><th scope=\"row\">{label}</th>" + "".join(f'<td class="n">{v}</td>' for v in (
+        f"<tr><th scope=\"row\">{label}</th>" + "".join(f'<td class="n">{v:,}</td>' for v in (
             len(some), sum(r["raised_alone"] for r in some), sum(r["raised_shared"] for r in some))) + "</tr>"
         for label, some in ((f"Leads the reviewer read", [r for r in leads if r["reviewed"]]),
                             ("Leads the reviewer never saw", [r for r in leads if not r["reviewed"]])))
@@ -202,7 +220,7 @@ def index(data: dict) -> str:
 <div class="lede"><h1>Explain a false alarm once, and the next auditor won’t chase it</h1>
 <p class="says">Quittance checks Canada’s 1,383,317 published grant records and raises leads. When a reviewer explains one, the
 reason is sealed in Meko. The next auditor finds it, tests it against the records, and leaves the lead alone only if it still fits.</p></div>
-<div class="count"><p id="tell" data-alone="{alone} leads raised when each auditor works alone." data-shared="{shared} leads raised when sealed reasons are shared. The {alone - shared} whole sticks are explained.">{shared} leads raised when sealed reasons are shared. The {alone - shared} whole sticks are explained.</p>
+<div class="count"><p id="tell" data-alone="{alone:,} leads raised when each auditor works alone." data-shared="{shared:,} leads raised when sealed reasons are shared. The {alone - shared} whole sticks are explained.">{shared:,} leads raised when sealed reasons are shared. The {alone - shared} whole sticks are explained.</p>
 <div class="switch" role="group" aria-label="Shared memory"><button type="button" data-set="alone" aria-pressed="false">Working alone</button><button type="button" data-set="remembering" aria-pressed="true">Sharing reasons</button></div></div>
 {field(leads)}
 <p class="key">Each stick is one lead, largest first. A split stick is still open. Choose one to see how it was decided.</p>
@@ -216,7 +234,7 @@ reason is sealed in Meko. The next auditor finds it, tests it against the record
 and the Exchequer the other. When the halves were brought together and the notches met, the account was settled.</p>
 <p>Here a lead is one half and a reviewer’s reason is the other. The notches are the lead’s real value, on the Exchequer’s own scale of widths:
 a palm is $1 billion, a thumb $100 million, a little finger $10 million and a barleycorn $1 million.</p></section>
-<section class="wide" id="leads"><h2>All {len(leads)} leads</h2>
+<section class="wide" id="leads"><h2>All {len(leads):,} leads</h2>
 <form id="find" class="find"><label>Find an organization or department<input type="search" name="q" autocomplete="off"></label>
 <label>Check<select name="check"><option value="">Both</option><option value="grew_by_amendment">Grew by amendment</option><option value="went_quiet">Went quiet</option></select></label>
 <label>State<select name="state"><option value="">Any</option><option value="open">Still open</option><option value="shut">Explained</option></select></label></form>
@@ -254,6 +272,8 @@ silences a lead by itself. It is tested against the records each time.</p></sect
 def build(data: dict, db, out: Path):
     out.mkdir(parents=True, exist_ok=True)
     (out / "lead").mkdir(exist_ok=True)
+    for old in (out / "lead").glob("*.html"):
+        old.unlink()
     for name in ("style.css", "app.js"):
         shutil.copy(WEB / name, out / name)
     shutil.copytree(WEB / "fonts", out / "fonts", dirs_exist_ok=True)
