@@ -7,6 +7,7 @@ and the notches line up again.
 """
 import math
 import random
+import zlib
 
 CUTS = ((1_000_000_000, 74), (100_000_000, 34), (10_000_000, 17), (1_000_000, 8))
 WOOD, FACE, BARK, CUT = "#d9ab6e", "#ecc994", "#65421f", "#432a14"
@@ -38,51 +39,76 @@ def _path(points):
     return d
 
 
-def tally(dollars: float, seed: str, whole: bool, length=1000, thick=76, label="", title="") -> str:
-    """An SVG of one tally. The longer half is the stock, the shorter one the foil."""
+def tally(dollars: float, seed: str, whole: bool, length=1000, thick=84, title="", sealed=False, grained=True) -> str:
+    """An SVG of one tally. The longer half is the stock, the shorter one the foil. A sealed one is bound with a cord."""
     rng = random.Random(seed)
-    handle, slip, gap = 150, 0 if whole else 46, 0 if whole else 20
+    handle, slip, gap = 150, 0 if whole else 46, 0 if whole else 22
     widths = cuts(dollars)
     room = length - handle - 110
     space = min(17, max(3, (room - sum(widths)) / max(1, len(widths))))
     squeeze = min(1, room / (sum(widths) + space * len(widths)))
     split = _edge(rng, handle, length, thick / 2, 3.2)
-    top = _edge(rng, handle, length, 2, 1.6, 120)
-    base = _edge(rng, 0, length, thick - 2, 1.8, 120)
-    foil = f"M{_path(top)}L{_path(split[::-1])}Z"
-    stock = f"M4 6L{handle} 3L{_path(split)}L{_path(base[::-1])}Z"
-    grain = "".join(
-        f'<path d="M{_path(_edge(rng, a, b, y, 1.2, 140))}"/>'
-        for a, b, y in ((14, length - 30, thick * .82), (handle + 30, length - 200, thick * .66), (20, handle - 20, thick * .34)))
+    top = _edge(rng, handle, length, 2, 2, 90)
+    base = _edge(rng, 2, length, thick - 2, 2.2, 90)
+    foil = f"M{_path(top)}L{length - 1} {thick * .27:.1f}L{_path(split[::-1])}Z"
+    stock = f"M9 9L{handle * .5:.0f} 5L{handle} 6L{_path(split)}L{length - 2} {thick * .76:.1f}L{_path(base[::-1])}L4 {thick * .5:.0f}Z"
+    # Bark was left on the outside of the stick. The split shows the pale wood.
+    skin = [(x, y + rng.uniform(4.5, 8)) for x, y in _edge(rng, handle, length, 2, 1, 55)]
+    under = [(x, y - rng.uniform(5, 9)) for x, y in _edge(rng, 2, length, thick - 2, 1, 55)]
+    bark_up, bark_down = f"M{_path(top)}L{_path(skin[::-1])}Z", f"M{_path(base)}L{_path(under[::-1])}Z"
+
+    def grain(rows):
+        lines = ""
+        for y in rows:
+            x = rng.uniform(8, 60) if y > thick / 2 else handle + rng.uniform(6, 60)
+            while x < length - 60:
+                end = min(length - 8, x + rng.uniform(110, 420))
+                lines += f'<path stroke-width="{rng.uniform(.6, 1.7):.1f}" d="M{_path(_edge(rng, x, end, y, 1.1, 130))}"/>'
+                x = end + rng.uniform(15, 130)
+        return lines
+    fine = [grain([thick * k for k in (.18, .25, .32, .39)]), grain([thick * k for k in (.58, .65, .72, .79)])]
+    fine[1] += "".join(f'<path stroke-width="1" d="M{_path(_edge(rng, 14, handle - 8, thick * k, 1, 60))}"/>' for k in (.2, .29, .38, .47))
+    fine = fine if grained else ["", ""]
     x, marks = handle + 46, []
     for w in widths:
         w *= squeeze
-        lean = rng.uniform(-1.5, 1.5)
-        marks.append((x, w, lean))
+        marks.append((x, w, rng.uniform(-1.5, 1.5)))
         x += w + space * squeeze
-    def notch(clip, upper):
-        """A cut is widest at the bark and narrows toward the split."""
+    uid = f"t{zlib.crc32(f'{seed} {whole} {length} {sealed}'.encode()):x}"
+
+    def notches(clip, upper):
+        """A cut is widest at the bark and narrows toward the split. One wall is in shade, the other catches the light."""
         near, far = (-4, thick / 2 + 4) if upper else (thick + 8, thick / 2 - 4)
         shapes = ""
         for a, w, k in marks:
-            nip = min(w * .24, 7)
+            nip = min(w * .26, 8)
+            deep = a + w * .56 + k
             shapes += (f'<path fill="{CUT}" d="M{a:.1f} {near}h{w:.1f}L{a + w - nip + k:.1f} {far:.1f}L{a + nip + k:.1f} {far:.1f}Z"/>')
-            if w > 6:
-                shapes += (f'<path fill="#8a5d33" d="M{a + w * .7:.1f} {near}h{w * .3:.1f}L{a + w - nip + k:.1f} {far:.1f}'
-                           f'L{a + w * .62 + k:.1f} {far:.1f}Z"/>')
+            if w > 5:
+                shapes += (f'<path fill="#a8733f" d="M{a + w:.1f} {near}L{deep:.1f} {near}L{deep:.1f} {far:.1f}L{a + w - nip + k:.1f} {far:.1f}Z"/>')
         return f'<g clip-path="url(#{clip})">{shapes}</g>'
-    uid = "t" + format(abs(hash((seed, whole, length))) % 10**9, "x")
-    size = thick * .33
-    fits = label and x + 26 + len(label) * size * .5 < length - 20
-    text = (f'<text x="{x + 26:.0f}" y="{thick * .84:.1f}" font-family="Junicode" font-style="italic" fill="{CUT}" '
-            f'font-size="{size:.0f}">{label}</text>') if fits else ""
+
+    def half(shape, bark, lines, upper):
+        clip = uid + ("a" if upper else "b")
+        return (f'<path d="{shape}" fill="url(#{clip}g)"/><g clip-path="url(#{clip})"><g stroke="#b07f47" stroke-opacity=".55" fill="none">{lines}</g>'
+                f'<path d="{bark}" fill="{BARK}"/></g>{notches(clip, upper)}')
+    cord = ""
+    if sealed:
+        for at, turns in ((handle * .56, 4), (length - 88, 5)):
+            cord += "".join(f'<path d="M{at + i * 6.4:.1f} {.5 if at > handle else 4.5}q4 {thick / 2:.0f} -3 {thick - (1 if at > handle else 5)}" '
+                            f'stroke="{c}" stroke-width="{w}"/>' for i in range(turns) for c, w in (("#5f281f", 6.4), ("#b4533f", 3.6)))
+        cord = f'<g fill="none" stroke-linecap="round">{cord}</g>'
     name = f"<title>{title}</title>" if title else ""
-    return (f'<svg class="tally" viewBox="-6 -4 {length + 60} {thick + 34}" role="img">{name}'
-            f'<defs><clipPath id="{uid}a"><path d="{foil}"/></clipPath><clipPath id="{uid}b"><path d="{stock}"/></clipPath></defs>'
-            f'<g transform="translate(0 {gap})"><path d="{stock}" fill="{FACE}" stroke="{BARK}" stroke-width="2.4"/>'
-            f'<g stroke="{WOOD}" stroke-width="1.6" fill="none">{grain}</g>{notch(uid + "b", False)}{text}</g>'
-            f'<g class="foil" transform="translate({slip} 0)"><path d="{foil}" fill="{WOOD}" stroke="{BARK}" stroke-width="2.4"/>'
-            f'{notch(uid + "a", True)}</g></svg>')
+
+    def shade(which, up, down):
+        return (f'<linearGradient id="{uid}{which}g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="{up}"/>'
+                f'<stop offset="1" stop-color="{down}"/></linearGradient>')
+    edge = f'stroke="{BARK}" stroke-width="1.6" fill="none"'
+    return (f'<svg class="tally" viewBox="0 -4 {length if whole else length + slip} {thick + 8 + gap}" role="img">{name}'
+            f'<defs><clipPath id="{uid}a"><path d="{foil}"/></clipPath><clipPath id="{uid}b"><path d="{stock}"/></clipPath>'
+            f'{shade("a", "#c99455", "#e3ba80")}{shade("b", "#f3d6a8", "#dcae70")}</defs>'
+            f'<g transform="translate(0 {gap})">{half(stock, bark_down, fine[1], False)}<path {edge} d="{stock}"/></g>'
+            f'<g class="foil" transform="translate({slip} 0)">{half(foil, bark_up, fine[0], True)}<path {edge} d="{foil}"/></g>{cord}</svg>')
 
 
 def small(dollars: float, whole: bool, x=0.0, y=0.0) -> str:

@@ -4,7 +4,7 @@ if (pair) {
   const button = document.getElementById("split");
   const set = (apart) => {
     pair.classList.toggle("apart", apart);
-    button.textContent = apart ? "Put the halves together" : "Split the halves";
+    button.textContent = apart ? "Bring the answer back" : "Take the answer away";
   };
   if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
     set(true);
@@ -13,12 +13,12 @@ if (pair) {
   button.addEventListener("click", () => set(!pair.classList.contains("apart")));
 }
 
-const field = document.getElementById("field");
-if (field) {
+const wall = document.getElementById("wall");
+if (wall) {
   const tell = document.getElementById("tell");
   const buttons = document.querySelectorAll(".switch button");
   const set = (state) => {
-    field.classList.toggle("alone", state === "alone");
+    wall.classList.toggle("alone", state === "alone");
     tell.textContent = state === "alone" ? tell.dataset.alone : tell.dataset.shared;
     buttons.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.set === state)));
   };

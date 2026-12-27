@@ -145,20 +145,21 @@ def lead_page(lead: dict, quittances: dict, refused: dict, rows: list[dict], nam
 <section class="wide"><h2>Run it again</h2>
 <p>This is the exact query that raised the lead. No model touches it, so it gives the same lead until the records change.</p>
 <details><summary>Show the query</summary><pre><code>{escape(check.sql.strip())}</code></pre></details></section>
-</div></article>""", depth=1)
+</div></article>""", depth=1, kind="lead")
 
 
-def field(leads: list[dict]) -> str:
-    """Every lead as one stick on the counting cloth, largest first."""
-    across = 24
-    cells = []
-    for i, lead in enumerate(leads):
-        kind = "shut" if not lead["raised_shared"] else "open"
-        label = f"{lead['facts']['recipient']}, {money(lead['facts']['current_value'])}"
-        cells.append(f'<a class="{kind}" href="lead/{lead["lead"]}.html"><title>{escape(label)}</title>'
-                     f'{small(lead["facts"]["current_value"], kind == "shut", 2 + (i % across) * 40, 5 + (i // across) * 15)}</a>')
-    height = 15 * (-(-len(leads) // across)) + 2
-    return f'<svg id="field" class="remembering" viewBox="0 0 {across * 40 + 2} {height}" role="img" aria-label="{len(leads)} leads">{"".join(cells)}</svg>'
+def explained(leads: list[dict]) -> str:
+    """The explained leads, large enough to read and to press."""
+    return '<ul class="shut">' + "".join(
+        f'<li><a href="lead/{r["lead"]}.html">{tally(r["facts"]["current_value"], r["lead"], True, length=560, grained=False)}'
+        f'<b>{escape(r["facts"]["recipient"])}</b><span>{money(r["facts"]["current_value"])}</span></a></li>' for r in leads) + "</ul>"
+
+
+def field(leads: list[dict], across: int, kind: str) -> str:
+    """The leads that are still open, as small sticks. They are here to be seen together. The list below has each one."""
+    cells = "".join(small(r["facts"]["current_value"], False, 1 + i % across * 40, 5 + i // across * 15) for i, r in enumerate(leads))
+    return (f'<svg class="field {kind}" viewBox="0 0 {across * 40 - 2} {15 * (-(-len(leads) // across)) + 2}" role="img" '
+            f'aria-label="{len(leads):,} split sticks">{cells}</svg>')
 
 
 def index(data: dict) -> str:
@@ -181,21 +182,23 @@ def index(data: dict) -> str:
     lead = next(r for r in leads if r["lead"] == FOLLOWED)
     f, q = lead["facts"], data["quittances"][lead["quittance"]]
     return page("Quittance: public grants, audited once", f"""<section class="table-cloth hero">
-<div class="lede"><h1>Explain a false alarm once, and the next auditor won’t chase it</h1>
+<h1>Explain a false alarm once, and the next auditor won’t chase it</h1>
 <p class="says">Quittance checks {ROWS} published grant records and raises leads. An AI investigator works out why one might be ordinary. A second
-agent tries to fault its reason, then seals it in Meko, and every auditor after that can use it.</p></div>
+agent tries to fault its reason, then seals it in Meko, and every auditor after that can use it.</p>
 <div class="pair" id="pair">
 <p class="half upper"><b>One agent’s question</b> Canada’s records show the World Trade Organization’s funding stopping in {f["last_start"][:4]}. Did it disappear?</p>
 {tally(f["current_value"], lead["lead"], True, title="A tally stick in two halves")}
 <div class="foot"><p class="half lower"><b>Another agent’s answer, sealed earlier</b> {escape(q["because"])}</p>
-<p class="ways"><a class="go" href="follow.html">Follow this decision</a><button type="button" id="split">Split the halves</button></p></div>
+<p class="ways"><a class="go" href="follow.html">Follow this decision</a><button type="button" id="split">Take the answer away</button></p></div>
 </div>
 </section>
-<section class="table-cloth wall"><h2>{len(leads):,} leads, one stick each</h2>
-<div class="count"><p id="tell" data-alone="{alone:,} leads raised when each auditor works alone." data-shared="{shared:,} leads raised when sealed reasons are shared. The {alone - shared} whole sticks are explained.">{shared:,} leads raised when sealed reasons are shared. The {alone - shared} whole sticks are explained.</p>
+<section class="table-cloth wall" id="wall">
+<div class="count"><h2 id="tell" data-alone="Working alone, every auditor raises all {alone:,} leads" data-shared="With shared reasons, {alone - shared} of {alone:,} leads are explained">With shared reasons, {alone - shared} of {alone:,} leads are explained</h2>
 <div class="switch" role="group" aria-label="Shared memory"><button type="button" data-set="alone" aria-pressed="false">Working alone</button><button type="button" data-set="remembering" aria-pressed="true">Sharing reasons</button></div></div>
-{field(leads)}
-<p class="key">Largest first. A split stick is still open.<span> Choose one to see how it was decided.</span></p>
+<p class="key">Each stick is a lead, notched to its value. Whole ones are explained. Press one to see how.<span class="phone"> These are the 12 largest.</span></p>
+{explained([r for r in leads if not r["raised_shared"]])}
+<p class="key">The other {shared:,} are still split, the largest first.<span class="phone"> These are the first 150.</span></p>
+{field([r for r in leads if r["raised_shared"]], 31, "desk")}{field([r for r in leads if r["raised_shared"]][:150], 10, "phone")}
 </section>
 <div class="sheet">
 <section><h2>{unseen} leads explained by reasons written about other leads</h2>
@@ -234,7 +237,7 @@ def reasons_page(data: dict) -> str:
         what = q.get("program") or (f"{q['department']}, {HABITS[q['name_rule']]}" if q.get("department") else None) or biggest["facts"]["recipient"]
         new = [r for r in used if not r["investigated"]]
         items.append((len(used), f"""<article id="{q['id']}"><h2>{escape(what)}</h2>
-{tally(sum(r['facts']['current_value'] for r in used), q['id'], True, title=f"{len(used)} leads explained")}
+{tally(sum(r['facts']['current_value'] for r in used), q['id'], True, title=f"{len(used)} leads explained", sealed=True)}
 <blockquote>{escape(q['because'])}</blockquote>
 <dl><dt>Covers</dt><dd>{covers(q)}</dd><dt>Sources</dt><dd><ul>{''.join(f'<li>{source(e)}</li>' for e in q['evidence'])}</ul></dd></dl>
 <details><summary>{len(used)} lead{'s' if len(used) != 1 else ''} explained{f', {len(new)} of them never read by the investigator' if new else ''}</summary>
@@ -243,7 +246,7 @@ def reasons_page(data: dict) -> str:
     return page("Sealed reasons: Quittance", f"""<section class="table-cloth"><h1>{len(items)} sealed reasons</h1>
 <p class="says">The investigator wrote each one from a published source, and the sealer checked it before anyone else could use it. A reason
 never silences a lead by itself. It is tested on the records and thought about each time.</p></section>
-<div class="sheet reasons">{''.join(i for _, i in items)}</div>{turned_down(data)}""")
+<div class="sheet reasons">{''.join(i for _, i in items)}</div>{turned_down(data)}""", kind="reasons")
 
 
 def turned_down(data: dict) -> str:
@@ -275,7 +278,7 @@ def build(data: dict, results: Path, db, out: Path):
             for v in db.execute(f"select {', '.join(names)} from grants.rows where row_id = any(%s)", (wanted,))}
     (out / "index.html").write_text(index(data))
     (out / "reasons.html").write_text(reasons_page(data))
-    (out / "follow.html").write_text(follow_page(data))
+    (out / "follow.html").write_text(follow_page(data, rows))
     (out / "report.html").write_text(report_page(data, results.stem))
     for made in (results, results.with_suffix(".traces.jsonl"), results.with_suffix(".drill.json")):
         if made.exists():

@@ -29,8 +29,24 @@ def dated(text: str) -> str:
     return re.sub(r"\b\d{4}-\d\d-\d\d\b", lambda m: day(m[0]), text)
 
 
+def curl(html: str) -> str:
+    """Straight quotes in what a person reads become the ones a printer would set. Tags and code are left alone."""
+    out, code = [], False
+    for bit in re.split(r"(<[^>]*>)", html):
+        if bit.startswith("<"):
+            code = bit.startswith("<pre") or (code and not bit.startswith("</pre"))
+        elif not code:
+            bit = re.sub(r"(^|[\s(\[“])(?:'|&#x27;)", r"\1‘", bit)
+            bit = re.sub(r"'|&#x27;", "’", bit)
+        out.append(bit)
+    return "".join(out)
+
+
 def page(title: str, body: str, depth=0, kind="plain") -> str:
     up = "../" * depth
+    links = "".join(f'<a href="{up}{to}"{" aria-current=page" if kind == at else ""}>{name}</a>' for at, to, name in (
+        ("follow", "follow.html", "Follow one"), ("lead", "index.html#leads", "Leads"), ("reasons", "reasons.html", "Reasons"),
+        ("report", "report.html", "Report")))
     return f"""<!doctype html>
 <html lang="en">
 <head>
@@ -47,10 +63,10 @@ def page(title: str, body: str, depth=0, kind="plain") -> str:
 <a class="skip" href="#main">Skip to the page</a>
 <header class="bar">
 <a class="home" href="{up}index.html">{mark(44, cut="#23405a")}<span>Quittance</span></a>
-<nav><a href="{up}follow.html">Follow one</a><a href="{up}index.html#leads">Leads</a><a href="{up}reasons.html">Reasons</a><a href="{up}report.html">Report</a></nav>
+<nav>{links}</nav>
 </header>
 <main id="main">
-{body}
+{curl(body)}
 </main>
 <footer>
 <p>Built on the Government of Canada’s published grants and contributions, read on 25 December 2026. A lead is something

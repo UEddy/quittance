@@ -1,4 +1,5 @@
 """The two pages told from traces: one decision followed from start to finish, and the report on all of them."""
+import re
 from collections import Counter
 from html import escape
 
@@ -11,15 +12,24 @@ TIMES = {1: "once", 2: "twice"}
 FOLLOWED = "d7ee13cc7e1a"   # the World Trade Organization: everyone knows it didn't disappear
 
 
-def stage(title: str, picture: str, words: str, trace: dict) -> str:
-    kept = "".join(f"<li>{escape(s)}</li>" for s in steps_of(trace, dated))
+def stage(title: str, picture: str, words: str, seen: str, trace: dict) -> str:
+    """One agent's part: what it did in words, what it had in front of it, and the steps it kept."""
+    steps = steps_of(trace, dated)
     spent = took(sum(s.get("model_ms", s["ms"]) for s in trace["steps"] if s["kind"] != "query"))
     return f"""<section class="stage">{picture}
 <div class="said"><h2>{title}</h2>{words}</div>
-<div class="kept"><h3>What it kept, {clock(trace["at"])} UTC</h3><ol>{kept}</ol><p class="quiet">This took it {spent}.</p></div></section>"""
+<div class="seen">{seen}
+<details class="kept"><summary>The {many(len(steps), "step")} it kept in Meko</summary><ol>{"".join(f"<li>{escape(s)}</li>" for s in steps)}</ol>
+<p class="quiet">{clock(trace["at"])} UTC. This took it {spent}.</p></details></div></section>"""
 
 
-def follow_page(data: dict) -> str:
+def pairs(evidence: list[str], most: int) -> str:
+    """The old and new names the investigator laid side by side."""
+    named = [re.fullmatch(r"Published as '(.+)', now as '(.+)'", e) for e in evidence]
+    return "".join(f"<tr><td>{escape(m[1])}</td><td>{escape(m[2])}</td></tr>" for m in named[:most] if m)
+
+
+def follow_page(data: dict, rows: dict) -> str:
     lead = next(r for r in data["leads"] if r["lead"] == FOLLOWED)
     f, q = lead["facts"], data["quittances"][lead["quittance"]]
     other = next(r for r in data["leads"] if r["lead"] == q["trace"]["lead"])
@@ -27,24 +37,28 @@ def follow_page(data: dict) -> str:
     failed = sum(r["raised_shared"] and any(s["kind"] == "test" and s["quittance"] == q["id"] and s["found"].startswith("The records show no")
                                             for s in r["traces"][-1]["steps"]) for r in data["leads"])
     big, others = money(f["current_value"]), money(other["facts"]["current_value"])
+    paid = "".join(f'<tr><td>{day(r["starts_on"])}</td><td class="n">{money(float(r["value"]))}</td></tr>'
+                   for r in sorted((rows[i] for i in lead["row_ids"]), key=lambda r: r["starts_on"]))
     return page("Follow one decision: Quittance", f"""<section class="table-cloth"><h1>Did the World Trade Organization disappear?</h1>
 <p class="says">Canada’s grant records say its funding stopped in {f["last_start"][:4]}. One agent asked why. Another had answered a different
 question. Two more checked it and put them together.</p></section>
 <div class="stages">
 {stage("An auditor raises it", tally(f["current_value"], lead["lead"], False, title=f"{big}, split"), f'''
-<p>The records list {f["agreements"]} agreements with “{escape(f["recipient"])}”, worth {big}. The last one started on {day(f["last_start"])}.</p>
-<p>Steady money that stops without a word is worth a question, so the auditor cuts a tally and splits it. It is owed an answer.</p>''', lead["traces"][0])}
+<p>The records list {f["agreements"]} agreements with “{escape(f["recipient"])}”, worth {big}. After {day(f["last_start"])} there is nothing.</p>
+<p>Steady money that stops without a word is worth a question, so the auditor cuts a tally and splits it. It is owed an answer.</p>''',
+f'''<table><thead><tr><th>Agreement started</th><th class="n">Value</th></tr></thead><tbody>{paid}</tbody></table>''', lead["traces"][0])}
 {stage("The investigator explains something else", tally(other["facts"]["current_value"], other["lead"], True, title=f"{others}, joined"), f'''
 <p>The investigator never read that lead. It was reading one about “{escape(other["facts"]["recipient"])}”, worth {others}. It asked the
 language model whether a later name was the same organization, then whether the department wrote other names the same way.</p>
-<blockquote>{escape(q["because"])}</blockquote>''', q["trace"])}
-{stage("The sealer looks for what is wrong with it", "", f'''
+<blockquote>{escape(q["because"])}</blockquote>''',
+f'''<table><thead><tr><th>Name the department stopped using</th><th>Later name</th></tr></thead><tbody>{pairs(q["evidence"], 5)}</tbody></table>''', q["trace"])}
+{stage("The sealer looks for what is wrong with it", tally(other["facts"]["current_value"], other["lead"], True, title=f"{others}, joined and tied", sealed=True), f'''
 <p>One mistake here would spread to every agent. So the one that wrote the reason can’t share it. Another has to look at the evidence and try to
-find how it could be wrong.</p><blockquote>{escape(q["seal"]["why"])}</blockquote>''', q["seal"])}
+find how it could be wrong.</p>''', f'''<h3>What it decided</h3><blockquote>{escape(q["seal"]["why"])}</blockquote>''', q["seal"])}
 {stage("A second auditor puts them together", tally(f["current_value"], lead["lead"], True, title=f"{big}, joined"), f'''
 <p>A new auditor starts with only the records and the sealed reasons. It meets the same lead and finds the investigator’s reason.</p>
-<p>It doesn’t take the reason on trust. It drops the initials from the name and looks again. {escape(dated(held["found"]))} Then it asks the model
-whether the reason makes sense here. The halves meet.</p>''', lead["traces"][-1])}
+<p>It doesn’t take the reason on trust. It drops the initials from the name and looks again. Then it asks the model whether the reason makes
+sense here. The halves meet.</p>''', f'''<h3>What it found</h3><p>{escape(dated(held["found"]))}</p>''', lead["traces"][-1])}
 </div>
 <div class="sheet"><section><h2>So, did it disappear?</h2><p>No. The department changed how it writes names, and the money carried on under the plain one.</p>
 <p>Had no newer row turned up, the reason would have failed and the lead would still be open. That happened with this same reason
@@ -93,8 +107,10 @@ def report_page(data: dict, name: str) -> str:
              f"{places.get(1, 0)} of the {len(shut)} explained leads, and never lower than place {max(places)}")
     missed = len(fig["fitting_reasons_the_search_missed"]) or "none"
     return page("Audit report: Quittance", f"""<section class="table-cloth"><h1>Audit report, {day(name).replace(" ", "&nbsp;")}</h1>
-<p class="says">{len(still):,} leads are open and {len(shut)} are explained. Every number here was counted from the traces four agents left in
-Meko while they checked {ROWS} published records.</p></section>
+<p class="says">Every number here was counted from the traces four agents left in Meko while they checked {ROWS} published records.</p>
+<dl class="figures"><div><dt>{len(shut)} of {len(leads):,}</dt><dd>leads have an ordinary explanation. The rest are still open.</dd></div>
+<div><dt>{reuse["seconds"]:.0f} seconds</dt><dd>to use a reason another agent sealed. Working one out took {each["seconds"]}.</dd></div>
+<div><dt>{fig["replayed_the_same"]:,} of {fig["replayed"]:,}</dt><dd>decisions came out the same when their steps were followed again.</dd></div></dl></section>
 <div class="sheet report">
 <section class="wide"><h2>What each agent did</h2>
 <div class="scroll"><table class="who"><thead><tr><td></td><th class="n">Cases</th><th class="n">Searches</th><th class="n">Questions to the model</th><th class="n">Tests</th><th class="n">Reasons sealed</th><th class="n">First, UTC</th><th class="n">Last, UTC</th></tr></thead><tbody>{''.join(who)}</tbody></table></div>
@@ -125,4 +141,4 @@ records. {fig["replayed_the_same"]:,} came out the same.</p>
 <p>The investigator read {sum(r["investigated"] for r in leads)} leads. {how} It thinks with Gemma 4 12B, a language model running on the same
 computer. No real auditor made or checked these decisions, and no organization named here was contacted.</p>
 <p>Take the <a href="{name}.json">results</a> or <a href="{name}.traces.jsonl">every trace, one to a line</a>.</p></section>
-</div>""")
+</div>""", kind="report")
