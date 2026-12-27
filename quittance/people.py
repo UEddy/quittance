@@ -3,6 +3,7 @@
 The research councils publish a grant to a university under the name of the researcher who holds it. A lead is about the
 agreement, so the agreement's own number is enough to find the published record, and the name stays there.
 """
+import json
 import re
 
 COUNCILS = ("nserc-crsng", "sshrc-crsh", "cihr-irsc")
@@ -22,9 +23,11 @@ def withheld(program: str | None) -> str:
 
 
 def withhold(lead: dict) -> dict:
-    """The same lead with the person's name taken out of it."""
-    facts = {**lead["facts"], "recipient": withheld(lead["facts"].get("program"))}
-    subject = lead["subject"]
-    if (facts.get("recipient_key") or "").startswith("name:"):
-        subject, facts["recipient_key"] = subject.replace(facts["recipient_key"], "name:withheld"), "name:withheld"
-    return {**lead, "subject": subject, "facts": facts}
+    """The same lead with the person's name taken out of every part of it, its traces included."""
+    facts, text = lead["facts"], json.dumps(lead, ensure_ascii=False)
+    instead = withheld(facts.get("program"))
+    key = facts.get("recipient_key") or ""
+    for name, shown in ((key, "name:withheld") if key.startswith("name:") else ("", ""), (facts["recipient"], instead)):
+        if name:
+            text = text.replace(json.dumps(name, ensure_ascii=False)[1:-1], json.dumps(shown, ensure_ascii=False)[1:-1])
+    return json.loads(text)

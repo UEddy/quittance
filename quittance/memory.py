@@ -4,10 +4,18 @@ import itertools
 import json
 import os
 import urllib.request
+from typing import NamedTuple
 
 
 class MekoError(RuntimeError):
     pass
+
+
+class Found(NamedTuple):
+    """One approved record, as a search returned it."""
+    text: str
+    memory: str | None = None
+    score: float | None = None
 
 
 class Meko:
@@ -43,17 +51,40 @@ class Meko:
             raise MekoError(f"{tool}: {text[:200]}")
         return result
 
-    def open_case(self, agent: str, title: str) -> str:
-        return self.call("conversation_create", agent_id=agent, title=title)["id"]
+    def open_case(self, agent: str, title: str, run: str = "", about: dict | None = None) -> str:
+        """The same run, agent and subject give the same case, so a run that stopped can carry on in it."""
+        extra = {"run_id": run, "session_id": f"{run}/{agent}/{about['key']}"} if run else {}
+        return self.call("conversation_create", agent_id=agent, title=title[:120],
+                         metadata=json.dumps(about or {}), **extra)["id"]
 
-    def record(self, case: str, agent: str, asked: str, decided: str, reasoning: str, plan: list[str]):
-        self.call("conversation_add_message", conversation_id=case, agent_id=agent, input=asked,
-                  output=decided, reasoning=reasoning, plan=plan)
+    def record(self, case: str, agent: str, asked: str, answered: str, reasoning: str, plan: list[str],
+               kept: dict | None = None):
+        """One turn. `kept` holds its steps. The case and the kind of turn make it one turn however often it is sent."""
+        kept = kept or {}
+        self.call("conversation_add_message", conversation_id=case, agent_id=agent, input=asked, output=answered,
+                  reasoning=reasoning, plan=plan, metadata=json.dumps(kept), seed=f"{case}/{kept.get('kind', asked)}/{kept.get('again', '')}")
 
-    def keep_file(self, case: str, agent: str, name: str, value: dict):
-        self.call("artifact_put", conversation_id=case, agent_id=agent, filename=name,
-                  content_type="application/json",
-                  content_base64=base64.b64encode(json.dumps(value, indent=1).encode()).decode())
+    def keep_file(self, case: str, agent: str, name: str, value: dict) -> str:
+        return self.call("artifact_put", conversation_id=case, agent_id=agent, filename=name,
+                         content_type="application/json",
+                         content_base64=base64.b64encode(json.dumps(value, indent=1).encode()).decode())["content_hash"]
+
+    def file(self, case: str, agent: str, content_hash: str) -> dict:
+        reply = self.call("artifact_get", conversation_id=case, agent_id=agent, content_hash=content_hash)
+        return json.loads(base64.b64decode(reply["content_base64"]))
+
+    def cases(self, run: str) -> list[dict]:
+        """Every case of one run, without its turns."""
+        found, offset = {}, 0
+        while True:
+            reply = self.call("conversation_list", limit=200, offset=offset)
+            found |= {c["id"]: c for c in reply["conversations"] if c["run_id"] == run}
+            if not reply["has_more"]:
+                return list(found.values())
+            offset += 200
+
+    def turns(self, case: str, agent: str) -> list[dict]:
+        return self.call("conversation_get", conversation_id=case, agent_id=agent, include_messages=True)["messages"]
 
     def propose(self, case: str, agent: str, text: str, metadata: dict) -> str:
         """Saved as the writer's own learning. No other agent acts on it until it is approved."""
@@ -67,28 +98,28 @@ class Meko:
         if memory_id not in reply.get("inserted_ids", []) + reply.get("updated_ids", []):
             raise MekoError(f"memory_promote: {memory_id} was not promoted")
 
-    def approved(self, case: str, agent: str, question: str) -> list[str]:
+    def approved(self, case: str, agent: str, question: str) -> list[Found]:
         """Approved knowledge only. An unapproved learning, or an uploaded file, never clears a lead."""
         reply = self.call("knowledgebase_search", conversation_id=case, agent_id=agent,
                           query=question, limit=20)
-        return [hit["chunk_text"] for hit in reply["results"]
-                if (hit.get("metadata_filters") or {}).get("source") == "memory"]
+        return [Found(hit["chunk_text"], hit["metadata_filters"].get("memory_id"), hit.get("rerank_score"))
+                for hit in reply["results"] if (hit.get("metadata_filters") or {}).get("source") == "memory"]
 
 
 class NoSharedMemory:
-    """The same agents with nothing shared: the other half of the comparison."""
+    """The same agents with nothing shared."""
 
     def __init__(self):
         self._cases = itertools.count(1)
 
-    def open_case(self, agent, title):
+    def open_case(self, *_):
         return f"unshared-{next(self._cases)}"
 
     def record(self, *_):
         pass
 
     def keep_file(self, *_):
-        pass
+        return None
 
     def approved(self, *_):
         return []

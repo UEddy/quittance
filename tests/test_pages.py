@@ -2,7 +2,7 @@ from quittance.site import lead_page, money, says
 from quittance.tally import cuts, tally
 
 LEAD = {"lead": "abc", "check": "grew_by_amendment", "reviewed": False, "raised_shared": True, "quittance": None,
-        "why": "Nothing approved in shared memory explains it.",
+        "why": "Nothing approved in shared memory explains it.", "traces": [],
         "facts": {"recipient": "<b>Acme</b>", "department": "dept-a", "program": None, "first_value": 1_000_000,
                   "current_value": 5_000_000, "times_larger": 5, "amendments": 1}}
 
@@ -18,7 +18,7 @@ def test_a_whole_tally_has_its_halves_together():
 
 
 def test_names_from_the_file_are_never_markup():
-    html = lead_page(LEAD, {}, [])
+    html = lead_page(LEAD, {}, [], {})
     assert "<b>Acme</b>" not in html and "&lt;b&gt;Acme&lt;/b&gt;" in html
 
 

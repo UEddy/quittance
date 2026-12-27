@@ -7,6 +7,12 @@
   quittance revoke CASE QUITTANCE --because "..."
   quittance rerun LEAD_FILE                        run a lead's own query again
 
+After a whole run (python -m quittance.run NAME review.json):
+
+  quittance explain RESULTS LEAD                   tell how one lead was decided, from its traces
+  quittance replay RUN LEAD                        decide it again from the trace alone
+  quittance recall RUN QUITTANCE --because "..."   withdraw a reason, and redo only the decisions that rested on it
+
 DATABASE_URL points at Postgres. MEKO_TOKEN, MEKO_URL and MEKO_DATAPACK_ID point at Meko.
 """
 import argparse
@@ -18,8 +24,12 @@ from pathlib import Path
 import psycopg
 
 from . import agents, checks
-from .reasons import Quittance
 from .memory import Meko, NoSharedMemory
+from .reasons import Quittance
+from .report import load
+from .run import recall
+from .telling import AGENT, steps_of
+from .trace import quittances_in, replay
 
 
 def show(decision: agents.Decision):
@@ -51,6 +61,17 @@ def main(argv=None):
     withdraw.add_argument("--because", required=True)
     rerun = sub.add_parser("rerun")
     rerun.add_argument("lead", type=Path)
+    explain = sub.add_parser("explain")
+    explain.add_argument("results", type=Path)
+    explain.add_argument("lead")
+    again = sub.add_parser("replay")
+    again.add_argument("run")
+    again.add_argument("lead")
+    undo = sub.add_parser("recall")
+    undo.add_argument("run")
+    undo.add_argument("quittance")
+    undo.add_argument("--because", required=True)
+    undo.add_argument("--save", type=Path, help="write down which decisions were made again")
     a = p.parse_args(argv)
 
     if a.do == "checks":
@@ -78,6 +99,36 @@ def main(argv=None):
                 if a.save:
                     a.save.mkdir(parents=True, exist_ok=True)
                     (a.save / f"{lead.id}.json").write_text(json.dumps(lead.packet(), indent=1))
+        return
+    if a.do == "explain":
+        data = load(a.results)
+        lead = next((r for r in data["leads"] if r["lead"] == a.lead), None) or sys.exit("No such lead in these results.")
+        q = data["quittances"].get(lead["quittance"])
+        for trace in [*([q["trace"]] if q and not lead["reviewed"] else []), *lead["traces"]]:
+            print(f"\n{AGENT[trace['agent']]}, {trace['at'][:19]} UTC, case {trace['case']}")
+            for number, said in enumerate(steps_of(trace), 1):
+                print(f"  {number}. {said}")
+        return
+    if a.do in ("replay", "recall"):
+        meko = Meko()
+        with psycopg.connect(os.environ["DATABASE_URL"], autocommit=True) as db:
+            if a.do == "recall":
+                redone = recall(meko, a.run, a.quittance, a.because, db)
+                print(f"{len(redone)} decisions rested on it and were made again.\n")
+                for _, decision in redone:
+                    show(decision)
+                if a.save:
+                    a.save.write_text(json.dumps({"quittance": a.quittance, "because": a.because, "rested_on_it": len(redone),
+                                                  "raised_again": sum(d.raised for _, d in redone),
+                                                  "leads": [d.lead.id for _, d in redone]}, indent=1))
+                return
+            cases = meko.cases(a.run)
+            known = quittances_in(meko.turns(c["id"], c["agent_id"])[-1]["output"] for c in cases if c["agent_id"] == "reviewer")
+            for case in (c for c in cases if c["agent_id"].startswith("auditor") and c["metadata"]["key"] == a.lead):
+                turn = meko.turns(case["id"], case["agent_id"])[-1]
+                kept = next(s["file"] for s in turn["metadata"]["steps"] if s["kind"] == "keep")
+                same, why = replay(turn, meko.file(case["id"], case["agent_id"], kept), known, db)
+                print(f"{case['agent_id']}: {turn['output']}\n    {why}")
         return
     reviewer = agents.Reviewer("reviewer", Meko())
     if a.do == "write":

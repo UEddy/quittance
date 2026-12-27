@@ -237,7 +237,7 @@ def test_a_withdrawal_counts_even_when_the_first_search_misses_it(db, fill, meko
     reviewer.approve(first, memory_id)
     reviewer.withdraw(first.case, c.id, "Wrong company.")
     monkeypatch.setattr(meko, "approved", lambda case, agent, question: [
-        t for t in meko.shared if t.startswith("Withdrawn") == question.startswith("Withdrawn")])
+        t for t in meko.shared if t.text.startswith("Withdrawn") == question.startswith("Withdrawn")])
     (later,) = Auditor("auditor-2", db, meko).look("grew_by_amendment")
     assert later.raised and "withdrawn" in later.why
 

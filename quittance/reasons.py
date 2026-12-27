@@ -92,6 +92,7 @@ def withdrawn_ids(texts) -> set[str]:
 
 def read(texts) -> list[Quittance]:
     """Quittances in these memories, without the withdrawn ones. Malformed records are ignored."""
+    texts = list(texts)
     withdrawn = withdrawn_ids(texts)
     found = {}
     for record in _records(texts, MARK):

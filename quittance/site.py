@@ -1,11 +1,9 @@
-"""Build the pages from a finished comparison, with every lead's own rows behind it.
+"""Build the pages from a run's results and traces, with every lead's own rows behind it.
 
-  python -m quittance.site out/compare.json site/
+  python -m quittance.site results/2026-12-27.json site/
 """
 import argparse
-import json
 import os
-import re
 import shutil
 from html import escape
 from pathlib import Path
@@ -16,64 +14,13 @@ import psycopg
 from .checks import CHECKS, REFUSED
 from .people import is_person, withheld
 from .reasons import NAME_RULES
+from .page import OPEN, dated, day, money, page
+from .report import load
+from .story import follow_page, report_page
 from .tally import mark, small, tally
+from .telling import AGENT, many, raw, steps_of
 
-SITE = "https://quittance-liard.vercel.app"
 WEB = Path(__file__).parent.parent / "web"
-OPEN = {"grew_by_amendment": "Grew by amendment", "went_quiet": "Went quiet"}
-
-
-def money(value, short=True) -> str:
-    if value is None:
-        return "no value given"
-    for size, word in ((1e9, " billion"), (1e6, " million")):
-        if short and abs(value) >= size:
-            return f"${value / size:,.{2 if size == 1e9 else 1}f}{word}".replace(".0 million", " million")
-    return f"${value:,.0f}"
-
-
-def day(iso: str | None) -> str:
-    if not iso:
-        return "no date given"
-    y, m, d = iso[:10].split("-")
-    return f"{int(d)} {'January February March April May June July August September October November December'.split()[int(m) - 1]} {y}"
-
-
-def dated(text: str) -> str:
-    return re.sub(r"\b\d{4}-\d\d-\d\d\b", lambda m: day(m[0]), text)
-
-
-def page(title: str, body: str, depth=0, kind="plain") -> str:
-    up = "../" * depth
-    return f"""<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{escape(title)}</title>
-<meta name="description" content="Public grants, audited by agents that remember what has already been explained.">
-<meta property="og:title" content="{escape(title)}">
-<meta property="og:image" content="{SITE}/share.png">
-<link rel="icon" href="{up}mark.svg">
-<link rel="stylesheet" href="{up}style.css">
-</head>
-<body class="{kind}">
-<a class="skip" href="#main">Skip to the page</a>
-<header class="bar">
-<a class="home" href="{up}index.html">{mark(44, cut="#23405a")}<span>Quittance</span></a>
-<nav><a href="{up}index.html#leads">Leads</a><a href="{up}reasons.html">Reasons</a><a href="{up}index.html#limits">Limits</a></nav>
-</header>
-<main id="main">
-{body}
-</main>
-<footer>
-<p>Built on the Government of Canada’s published grants and contributions, read on 25 December 2026. A lead is something
-to look into. It is never a claim of wrongdoing.</p>
-<p>The reasons here were written for this entry from public sources. No real auditor made them.</p>
-</footer>
-<script src="{up}app.js"></script>
-</body>
-</html>"""
 
 
 def says(lead: dict) -> str:
@@ -132,15 +79,23 @@ def rows_table(rows: list[dict]) -> str:
     for r in rows:
         link = f"https://search.open.canada.ca/grants/record/{quote(r['owner_org'])}%2C{quote(r['ref_number'])}%2Ccurrent"
         out.append(f"<tr><td><a href=\"{link}\">{escape(r['ref_number'])}</a></td><td>{escape(r['recipient'] or '')}</td>"
-                   f"<td class=\"n\">{'First' if not r['amendment'] else r['amendment']}</td>"
+                   f"<td class=\"n\">{'None' if not r['amendment'] else r['amendment']}</td>"
                    f"<td class=\"n\">{day(r['starts_on'])}</td><td class=\"n\">{day(r['ends_on'])}</td>"
                    f"<td class=\"n\">{money(r['value'], short=False)}</td></tr>")
-    return ("<div class=\"scroll\"><table><thead><tr><th>Record</th><th>Name as published</th><th class=\"n\">Amendment</th>"
+    return ("<div class=\"scroll\"><table class=\"rows\"><thead><tr><th>Record</th><th>Name as published</th><th class=\"n\">Amendment</th>"
             "<th class=\"n\">Starts</th><th class=\"n\">Ends</th><th class=\"n\">Total value</th></tr></thead><tbody>"
             + "".join(out) + "</tbody></table></div>")
 
 
-def lead_page(lead: dict, quittances: dict, rows: list[dict]) -> str:
+def part(trace: dict, lead: dict, names: dict) -> str:
+    """One agent's turn. A reason written while reading another lead says which one."""
+    other = trace.get("lead") if trace["agent"] == "reviewer" and trace["lead"] != lead["lead"] else None
+    about = f', on <a href="{other}.html">another lead, {escape(names[other])}</a>' if other else ""
+    return (f'<h3>{AGENT[trace["agent"]]}{about}</h3><ol>'
+            + "".join(f"<li>{escape(s)}</li>" for s in steps_of(trace, dated)) + "</ol>")
+
+
+def lead_page(lead: dict, quittances: dict, rows: list[dict], names: dict) -> str:
     f, check = lead["facts"], CHECKS[lead["check"]]
     where = escape(f["department"] or "an unnamed department") + (f", {escape(f['program'])}" if f.get("program") else "")
     shown = (f"The first and latest published versions of one agreement with {where}." if lead["check"] == "grew_by_amendment"
@@ -149,6 +104,10 @@ def lead_page(lead: dict, quittances: dict, rows: list[dict]) -> str:
     q, whole = quittances.get(lead["quittance"]), not lead["raised_shared"]
     name = f["recipient"]
     verdict = "Left alone, because a reason fits" if whole else "Still open"
+    chain = [t for t in lead["traces"] if t["agent"] != "auditor-2"]
+    if whole and not any(t["quittance"] == q["id"] for t in chain):
+        chain.append(q["trace"])
+    chain += [t for t in lead["traces"] if t["agent"] == "auditor-2"]
     if whole:
         reason = f"""<section class="reason"><h2>The reason</h2>
 <blockquote>{escape(q['because'])}</blockquote>
@@ -156,19 +115,9 @@ def lead_page(lead: dict, quittances: dict, rows: list[dict]) -> str:
 <dt>Covers</dt><dd>{covers(q)}</dd>
 <dt>Sources</dt><dd><ul>{''.join(f'<li>{source(e)}</li>' for e in q['evidence'])}</ul></dd></dl>
 <p><a href="../reasons.html#{q['id']}">Every lead this reason explained</a></p></section>"""
-        tested = lead["why"].replace(q["because"], "").split(" Cleared by")[0].strip()
-        steps = [f"The auditor asked shared memory whether this had been explained before.",
-                 f"It found a sealed reason{'' if lead['reviewed'] else ', written while reviewing a different lead'}.",
-                 f"It tested the reason against the published rows. {escape(dated(tested))}",
-                 "The reason held, so the lead was left alone."]
     else:
         could = "".join(f"<li>{escape(w)}</li>" for w in check.weakened_by)
         reason = f'<section class="reason"><h2>What could explain it</h2><ul>{could}</ul></section>'
-        steps = ["The auditor asked shared memory whether this had been explained before.",
-                 escape(dated(lead["why"]).replace("Quittance ", "Reason ")),
-                 "The lead was raised for a person to look into."]
-        if lead["reviewed"]:
-            steps.append("The stand-in reviewer read it too, and left it open.")
     return page(f"{name}: {verdict.lower()}", f"""<article class="lead">
 <div class="table-cloth">
 <h1>{escape(name)}</h1>
@@ -177,10 +126,12 @@ def lead_page(lead: dict, quittances: dict, rows: list[dict]) -> str:
 <p class="verdict">{verdict}</p>
 </div>
 <div class="sheet">
-<section><h2>How it was decided</h2><ol>{''.join(f'<li>{s}</li>' for s in steps)}</ol></section>
+<section class="trace"><h2>How it was decided</h2>{''.join(part(t, lead, names) for t in chain)}</section>
 {reason}
 </div>
 <div class="sheet long">
+<section class="wide"><h2>Every step, as the agents kept it</h2>
+<details><summary>Show {many(sum(len(t['steps']) for t in chain), 'step')} with their times</summary>{''.join(raw(t) for t in chain)}</details></section>
 <section class="wide"><h2>The rows behind it</h2>
 <p>{shown}</p>
 {doubt}{rows_table(rows)}</section>
@@ -227,7 +178,8 @@ reason is sealed in Meko. The next auditor finds it, tests it against the record
 <div class="count"><p id="tell" data-alone="{alone:,} leads raised when each auditor works alone." data-shared="{shared:,} leads raised when sealed reasons are shared. The {alone - shared} whole sticks are explained.">{shared:,} leads raised when sealed reasons are shared. The {alone - shared} whole sticks are explained.</p>
 <div class="switch" role="group" aria-label="Shared memory"><button type="button" data-set="alone" aria-pressed="false">Working alone</button><button type="button" data-set="remembering" aria-pressed="true">Sharing reasons</button></div></div>
 {field(leads)}
-<p class="key">Each stick is one lead, largest first. A split stick is still open.<span> Choose one to see how it was decided.</span></p>
+<p class="key">Each stick is one lead, largest first. A split stick is still open.<span> Choose one to see how it was decided.</span>
+<a href="follow.html">Follow one decision from start to finish</a></p>
 </section>
 <div class="sheet">
 <section><h2>{unseen} leads explained by reasons written about other leads</h2>
@@ -275,7 +227,7 @@ silences a lead by itself. It is tested against the records each time.</p></sect
 <div class="sheet reasons">{''.join(i for _, i in items)}</div>""")
 
 
-def build(data: dict, db, out: Path):
+def build(data: dict, results: Path, db, out: Path):
     out.mkdir(parents=True, exist_ok=True)
     (out / "lead").mkdir(exist_ok=True)
     for old in (out / "lead").glob("*.html"):
@@ -293,17 +245,22 @@ def build(data: dict, db, out: Path):
             for v in db.execute(f"select {', '.join(names)} from grants.rows where row_id = any(%s)", (wanted,))}
     (out / "index.html").write_text(index(data))
     (out / "reasons.html").write_text(reasons_page(data))
+    (out / "follow.html").write_text(follow_page(data))
+    (out / "report.html").write_text(report_page(data, results.stem))
+    for made in (results, results.with_suffix(".traces.jsonl")):
+        shutil.copy(made, out / made.name)
+    called = {r["lead"]: r["facts"]["recipient"] for r in data["leads"]}
     for lead in data["leads"]:
-        (out / "lead" / f"{lead['lead']}.html").write_text(lead_page(lead, data["quittances"], [rows[i] for i in lead["row_ids"]]))
+        (out / "lead" / f"{lead['lead']}.html").write_text(lead_page(lead, data["quittances"], [rows[i] for i in lead["row_ids"]], called))
 
 
 def main():
     p = argparse.ArgumentParser(prog="quittance.site", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("compare", type=Path)
+    p.add_argument("results", type=Path)
     p.add_argument("out", type=Path)
     a = p.parse_args()
     with psycopg.connect(os.environ["DATABASE_URL"]) as db:
-        build(json.loads(a.compare.read_text()), db, a.out)
+        build(load(a.results), a.results, db, a.out)
     print(f"Built {a.out}/index.html")
 
 

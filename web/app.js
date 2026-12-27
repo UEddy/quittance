@@ -25,7 +25,7 @@ if (find) {
       r.hidden = !hit || ++found > limit;
     });
     more.hidden = found <= limit;
-    more.textContent = found ? `Show more of the ${found} leads` : "";
+    more.textContent = found ? `Show more of the ${found.toLocaleString("en")} leads` : "";
   };
   find.addEventListener("submit", (e) => e.preventDefault());
   find.addEventListener("input", () => { limit = 25; show(); });

@@ -2,6 +2,7 @@
 import datetime as dt
 import hashlib
 import json
+import time
 from dataclasses import dataclass, field
 from decimal import Decimal
 from pathlib import Path
@@ -74,6 +75,7 @@ class Lead:
     sql: str
     params: dict
     weakened_by: tuple[str, ...] = field(default=())
+    query: dict = field(default_factory=dict)   # how long the check took, and how many leads came out of it
 
     @property
     def id(self) -> str:
@@ -112,13 +114,15 @@ def run(db, name: str, **overrides) -> list[Lead]:
         params["as_of"] = db.execute(
             "select max(starts_on) from grants.rows where starts_on <= current_date").fetchone()[0]
     params = {k: _plain(v) for k, v in params.items()}
+    began = time.perf_counter()
     cursor = db.execute(check.sql, params)
+    query = {"ms": round((time.perf_counter() - began) * 1000, 1), "leads": cursor.rowcount}
     names = [c.name for c in cursor.description]
     leads = []
     for values in cursor.fetchall():
         facts = {k: _plain(v) for k, v in zip(names, values)}
         leads.append(Lead(name, facts.pop("subject"), facts, facts.pop("row_ids"),
-                          check.sql, params, check.weakened_by))
+                          check.sql, params, check.weakened_by, query))
     return leads
 
 
