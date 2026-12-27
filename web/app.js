@@ -4,7 +4,7 @@ if (pair) {
   const button = document.getElementById("split");
   const set = (apart) => {
     pair.classList.toggle("apart", apart);
-    button.textContent = apart ? "Put the halves together" : "Pull the halves apart";
+    button.textContent = apart ? "Bring the answer back" : "See it without the answer";
   };
   if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
     set(true);

@@ -12,12 +12,11 @@ TIMES = {1: "once", 2: "twice"}
 FOLLOWED = "d7ee13cc7e1a"   # the World Trade Organization: everyone knows it didn't disappear
 
 
-def stage(title: str, picture: str, words: str, seen: str, trace: dict, half=False) -> str:
+def stage(title: str, picture: str, words: str, seen: str, trace: dict) -> str:
     """One agent's part: what it did in words, what it had in front of it, and the steps it kept."""
     steps = steps_of(trace, dated)
     spent = took(sum(s.get("model_ms", s["ms"]) for s in trace["steps"] if s["kind"] != "query"))
-    return f"""<section class="stage{" half-stage" if half else ""}">{"" if half else picture}
-<div class="said">{picture if half else ""}<h2>{title}</h2>{words}</div>
+    return f"""<section class="stage"><div class="said">{picture}<h2>{title}</h2>{words}</div>
 <div class="seen">{seen}
 <details class="kept"><summary>The {many(len(steps), "step")} it kept in Meko</summary><ol>{"".join(f"<li>{escape(s)}</li>" for s in steps)}</ol>
 <p class="quiet">{clock(trace["at"])} UTC. This took it {spent}.</p></details></div></section>"""
@@ -43,7 +42,7 @@ def follow_page(data: dict, rows: dict) -> str:
 <p class="says">Canada’s grant records say its funding stopped in {f["last_start"][:4]}. One agent asked why. Another had answered a different
 question. Two more checked it and put them together.</p></section>
 <div class="stages">
-{stage("An auditor raises it", tally(f["current_value"], lead["lead"], False, title=f"{big}, split"), f'''
+{stage("An auditor raises it", tally(f["current_value"], lead["lead"], False, title=f"{big}, split", length=620), f'''
 <p>The records list {f["agreements"]} agreements with “{escape(f["recipient"])}”, worth {big}. After {day(f["last_start"])} there is nothing.</p>
 <p>Steady money that stops without a word is worth a question, so the auditor cuts a tally and splits it. It is owed an answer.</p>''',
 f'''<table><thead><tr><th>Agreement started</th><th class="n">Value</th></tr></thead><tbody>{paid}</tbody></table>''', lead["traces"][0])}
@@ -51,16 +50,19 @@ f'''<table><thead><tr><th>Agreement started</th><th class="n">Value</th></tr></t
 <p>The investigator never read that lead. It was reading one about “{escape(other["facts"]["recipient"])}”, worth {others}. It asked the
 language model whether a later name was the same organization, then whether the department wrote other names the same way.</p>
 <blockquote>{escape(q["because"])}</blockquote>''',
-f'''<table><thead><tr><th>Name the department stopped using</th><th>Later name</th></tr></thead><tbody>{pairs(q["evidence"], 5)}</tbody></table>''', q["trace"], half=True)}
+f'''<table><thead><tr><th>Name the department stopped using</th><th>Later name</th></tr></thead><tbody>{pairs(q["evidence"], 5)}</tbody></table>''', q["trace"])}
 {stage("The sealer looks for what is wrong with it", tally(other["facts"]["current_value"], other["lead"], True, title=f"{others}, joined and tied", sealed=True, length=620), f'''
 <p>One mistake here would spread to every agent. So the one that wrote the reason can’t share it. Another has to look at the evidence and try to
-find how it could be wrong.</p>''', f'''<h3>What it decided</h3><blockquote>{escape(q["seal"]["why"])}</blockquote>''', q["seal"], half=True)}
-{stage("A second auditor puts them together", tally(f["current_value"], lead["lead"], True, title=f"{big}, joined"), f'''
+find how it could be wrong.</p>''', f'''<h3>What it decided</h3><blockquote>{escape(q["seal"]["why"])}</blockquote>''', q["seal"])}
+{stage("A second auditor puts them together", tally(f["current_value"], lead["lead"], True, title=f"{big}, joined", length=620), f'''
 <p>A new auditor starts with only the records and the sealed reasons. It meets the same lead and finds the investigator’s reason.</p>
 <p>It doesn’t take the reason on trust. It drops the initials from the name and looks again. Then it asks the model whether the reason makes
 sense here. The halves meet.</p>''', f'''<h3>What it found</h3><p>{escape(dated(held["found"]))}</p>''', lead["traces"][-1])}
 </div>
-<div class="sheet"><section><h2>So, did it disappear?</h2><p>No. The department changed how it writes names, and the money carried on under the plain one.</p>
+<section class="table-cloth answer"><h2>So, did it disappear? No.</h2>
+<p class="says">The department changed how it writes names, and the money carried on under the plain one.</p>
+{tally(f["current_value"], lead["lead"], True, title=f"{big}, joined")}</section>
+<div class="sheet"><section><h2>When it wouldn’t have worked</h2>
 <p>Had no newer row turned up, the reason would have failed and the lead would still be open. That happened with this same reason
 on {many(failed, "other lead")}.</p></section>
 <section><h2>Check it yourself</h2><p>This page was written from what the agents kept in Meko while they worked. The
@@ -110,10 +112,10 @@ def report_page(data: dict, name: str) -> str:
 <p class="says">Every number here was counted from the traces four agents left in Meko while they checked {ROWS} published records.</p>
 <dl class="figures"><div><dt>{len(shut)} of {len(leads):,}</dt><dd>leads have an ordinary explanation. The rest are still open.</dd></div>
 <div><dt>{reuse["seconds"]:.0f} seconds</dt><dd>to settle a lead with a sealed reason, down from {each["seconds"]} to work one out.</dd></div>
-<div><dt>{fig["replayed_the_same"]:,} of {fig["replayed"]:,}</dt><dd>decisions came out the same when their steps were followed again.</dd></div></dl></section>
+<div><dt>{fig["replayed_the_same"]:,} of {fig["replayed"]:,}</dt><dd>decisions came out the same when replayed step by step.</dd></div></dl></section>
 <div class="sheet report">
 <section class="wide"><h2>What each agent did</h2>
-<div class="scroll"><table class="who"><thead><tr><td></td><th class="n">Cases</th><th class="n">Searches</th><th class="n">Questions to the model</th><th class="n">Tests</th><th class="n">Reasons sealed</th><th class="n">First, UTC</th><th class="n">Last, UTC</th></tr></thead><tbody>{''.join(who)}</tbody></table></div>
+<div class="scroll"><table class="who"><thead><tr><td></td><th class="n">Cases</th><th class="n">Searches</th><th class="n">Model questions</th><th class="n">Tests</th><th class="n">Reasons sealed</th><th class="n">First, UTC</th><th class="n">Last, UTC</th></tr></thead><tbody>{''.join(who)}</tbody></table></div>
 {paused}</section>
 <section class="wide"><h2>The largest leads still open</h2>
 <div class="scroll"><table class="largest"><thead><tr><th>Recipient</th><th>Department</th><th>Check</th><th class="n">Value</th></tr></thead><tbody>{largest}</tbody></table></div>

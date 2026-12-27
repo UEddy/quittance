@@ -33,7 +33,8 @@ def says(lead: dict) -> str:
                 f"{f['times_larger']:g} times as much.")
     since = "then" if f["last_seen"] == f["last_start"] else day(f["last_seen"])
     return (f"{f['agreements']} agreements worth {'at least ' if f['floors'] else ''}{money(f['current_value'])}, started in "
-            f"{f['years']} different years. The last one started on {day(f['last_start'])}, and nothing has been published since {since}.")
+            f"{f['years']} different years. The last one started on {day(f['last_start'])}, and nothing more has been published under this "
+            f"{'name' if f.get('matched_by_name') == f['agreements'] else 'name or business number'} since {since}.")
 
 
 def doubts(f: dict) -> list[str]:
@@ -131,7 +132,8 @@ def lead_page(lead: dict, quittances: dict, refused: dict, rows: list[dict], nam
     doubt = "".join(f"<p>{escape(d)}</p>" for d in doubts(f))
     q, whole = quittances.get(lead["quittance"]), not lead["raised_shared"]
     name = f["recipient"]
-    verdict = "Left alone, because a reason fits" if whole else "Still open"
+    verdict = "Still open" if not whole else ("The program was extended, so the lead was left alone" if q.get("program")
+                                              else "The name changed and the money carried on, so the lead was left alone")
     chain = [t for t in lead["traces"] if t["agent"] != "auditor-2"]
     if whole:
         chain += ([] if any(t["quittance"] == q["id"] for t in chain) else [q["trace"]]) + [q["seal"]]
@@ -150,7 +152,7 @@ def lead_page(lead: dict, quittances: dict, refused: dict, rows: list[dict], nam
     else:
         could = "".join(f"<li>{escape(w)}</li>" for w in check.weakened_by)
         reason = f'<section class="reason wide"><h2>What could explain it</h2><ul>{could}</ul></section>'
-    return page(f"{name}: {verdict.lower()}", f"""<article class="lead">
+    return page(f"{name}: {'explained' if whole else 'still open'}", f"""<article class="lead">
 <div class="table-cloth">
 <h1>{escape(name)}</h1>
 <p class="says">{escape(says(lead))}</p>
@@ -176,7 +178,7 @@ def lead_page(lead: dict, quittances: dict, refused: dict, rows: list[dict], nam
 def named(leads: list[dict], whole: bool) -> str:
     """Leads large enough to read and to press."""
     return f'<ul class="{"shut" if whole else "open"}">' + "".join(
-        f'<li><a href="lead/{r["lead"]}.html">{tally(r["facts"]["current_value"], r["lead"], whole, length=560, grained=False, gap=30)}'
+        f'<li><a href="lead/{r["lead"]}.html">{tally(r["facts"]["current_value"], r["lead"], whole, length=760, grained=False, gap=30, handle=110, tail=30)}'
         f'<b>{escape(r["facts"]["recipient"])}</b><span>{money(r["facts"]["current_value"])}</span></a></li>' for r in leads) + "</ul>"
 
 
@@ -209,23 +211,23 @@ def index(data: dict) -> str:
     f, q = lead["facts"], data["quittances"][lead["quittance"]]
     return page("Quittance: public grants, audited once", f"""<section class="table-cloth hero">
 <h1>Explain a false alarm once, and the next auditor won’t chase it</h1>
-<div class="open-on"><p class="says">Quittance is a team of AI agents that checks {ROWS} public grant records. One works out why a lead is
+<p class="says">Quittance is a team of AI agents that checks {ROWS} public grant records. One works out why a lead is
 ordinary, another seals the reason in Meko, and every auditor after that can use it.</p>
-<p class="ways"><a class="go" href="follow.html">Follow one decision</a></p></div>
+<p class="ways"><a class="go" href="follow.html">Follow one decision</a></p>
 <div class="pair" id="pair">
-<p class="half upper"><b>One agent’s question</b> Canada’s records show the World Trade Organization’s funding stopping in {f["last_start"][:4]}. Did it disappear?</p>
+<div class="foot upper"><p class="half"><b>One agent’s question</b> Canada’s records show the World Trade Organization’s funding stopping in {f["last_start"][:4]}. Did it disappear?</p>
+<p class="ways"><button type="button" id="split">See it without the answer</button></p></div>
 {tally(f["current_value"], lead["lead"], True, title="A tally stick in two halves")}
-<div class="foot"><p class="half lower"><b>Another agent’s answer, sealed earlier</b> {escape(q["because"])}</p>
-<p class="ways"><button type="button" id="split">Pull the halves apart</button></p></div>
+<p class="half lower"><b>Another agent’s answer, sealed earlier</b> {escape(q["because"])}</p>
 </div>
 </section>
 <section class="table-cloth wall" id="wall">
 <div class="count"><h2 id="tell" data-alone="Working alone, every auditor raises all {alone:,} leads" data-shared="With shared reasons, {alone - shared} of {alone:,} leads are explained">With shared reasons, {alone - shared} of {alone:,} leads are explained</h2>
 <div class="switch" role="group" aria-label="Shared memory"><button type="button" data-set="alone" aria-pressed="false">Working alone</button><button type="button" data-set="remembering" aria-pressed="true">Sharing reasons</button></div></div>
-<div class="key"><p>Each stick is a lead, and its notches add up to its value.</p>{scale()}</div>
+<div class="key"><p>It took {sealed} reasons, written while reading {read} of the leads. Each stick is a lead, and its notches add up to its value.</p>{scale()}</div>
 <div class="sides"><section><h3>{alone - shared} explained<span class="phone">, the 12 largest</span></h3>{named(shut, True)}</section>
 <section><h3>{shared:,} still open, the largest first</h3>{named(still[:8], False)}
-{field(still[8:], 16, "desk")}{field(still[8:158], 10, "phone")}<p class="phone key">These are the next 150.</p></section></div>
+{field(still[8:], 14, "desk")}{field(still[8:158], 10, "phone")}<p class="phone key">These are the next 150.</p></section></div>
 </section>
 <div class="sheet">
 <section><h2>{unseen} leads explained by reasons written about other leads</h2>

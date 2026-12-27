@@ -39,12 +39,12 @@ def _path(points):
     return d
 
 
-def tally(dollars: float, seed: str, whole: bool, length=1000, thick=84, title="", sealed=False, grained=True, gap=22) -> str:
+def tally(dollars: float, seed: str, whole: bool, length=1000, thick=84, title="", sealed=False, grained=True, gap=22, handle=150, tail=110) -> str:
     """An SVG of one tally. The longer half is the stock, the shorter one the foil. A sealed one is bound with a cord."""
     rng = random.Random(seed)
-    handle, slip, gap = 150, 0 if whole else 46, 0 if whole else gap
+    slip, gap = 0 if whole else 46, 0 if whole else gap
     widths = cuts(dollars)
-    room = length - handle - 110
+    room = length - handle - tail
     space = min(17, max(3, (room - sum(widths)) / max(1, len(widths))))
     squeeze = min(1, room / (sum(widths) + space * len(widths)))
     split = _edge(rng, handle, length, thick / 2, 3.2)
@@ -69,7 +69,7 @@ def tally(dollars: float, seed: str, whole: bool, length=1000, thick=84, title="
     fine = [grain([thick * k for k in (.18, .25, .32, .39)]), grain([thick * k for k in (.58, .65, .72, .79)])]
     fine[1] += "".join(f'<path stroke-width="1" d="M{_path(_edge(rng, 14, handle - 8, thick * k, 1, 60))}"/>' for k in (.2, .29, .38, .47))
     fine = fine if grained else ["", ""]
-    x, marks = handle + 46, []
+    x, marks = handle + min(46, tail), []
     for w in widths:
         w *= squeeze
         marks.append((x, w, rng.uniform(-1.5, 1.5)))
@@ -117,20 +117,19 @@ def scale(names=("a palm", "a thumb", "a little finger", "a barleycorn")) -> str
     out = ""
     for (_, w), name, amount in zip(CUTS, names, worth):
         nip, wide = min(w * .26, 8), w + 36
-        out += (f'<li><svg viewBox="0 0 {wide} 84" width="{wide * .34:.0f}" height="29" aria-hidden="true"><path fill="{WOOD}" d="M0 0h{wide}v84H0Z"/>'
+        lit = f'<path fill="#a8733f" d="M{18 + w} 0H{18 + w * .56:.1f}V84H{18 + w}l{-nip:.1f} -42Z"/>' if w > 5 else ""
+        out += (f'<li><svg viewBox="0 0 {wide} 84" width="{wide * .3:.0f}" height="25" aria-hidden="true"><path fill="{WOOD}" d="M0 0h{wide}v84H0Z"/>'
                 f'<path fill="{BARK}" d="M0 0h{wide}v7H0ZM0 77h{wide}v7H0Z"/>'
-                f'<path fill="{CUT}" d="M18 0h{w}l{-nip:.1f} 42l{nip:.1f} 42h{-w}l{nip:.1f} -42Z"/></svg><span><b>{amount}</b> {name}</span></li>')
+                f'<path fill="{CUT}" d="M18 0h{w}l{-nip:.1f} 42l{nip:.1f} 42h{-w}l{nip:.1f} -42Z"/>{lit}</svg><span><b>{amount}</b> {name}</span></li>')
     return f'<ul class="scale">{out}</ul>'
 
 
 def small(dollars: float, whole: bool, x=0.0, y=0.0) -> str:
     """The same stick at the size of a grain of rice, for laying out hundreds."""
-    at, marks = 7.5, ""
-    for w in (max(.7, w / 11) for w in cuts(dollars)):
-        if at + w > 31:
-            break
-        marks += f"M{at:.1f} 0h{w:.1f}v3.4h{-w:.1f}Z"
-        at += w + .8
+    at, marks = 6.4, ""
+    for w in cuts(dollars):
+        marks += f"M{at:.2f} 0h{w / 26:.2f}v3.4h{-w / 26:.2f}Z"
+        at += w / 26 + .14
     return (f'<g transform="translate({x:g} {y:g})"><g class="stock"><path fill="{FACE}" d="M0 0h5v3.4h27v3.4h-32Z"/>'
             f'<path fill="{CUT}" transform="translate(0 3.4)" d="{marks}"/></g>'
             f'<g class="foil"{"" if whole else SPLIT}><path fill="{WOOD}" d="M5.4 0h26.6v3.2h-26.6Z"/><path fill="{CUT}" d="{marks}"/></g></g>')
