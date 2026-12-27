@@ -16,7 +16,7 @@ body { margin: 0; background: var(--sheet); color: var(--ink); font-family: Juni
 h1, h2 { font-weight: 600; line-height: 1.12; margin: 0; text-wrap: balance; }
 h1 { font-size: clamp(2.1rem, 5vw, 3.6rem); max-width: 20ch; letter-spacing: -.01em; }
 h2 { font-size: 1.55rem; margin-bottom: .6rem; }
-p { margin: 0 0 .9rem; max-width: var(--measure); }
+p { margin: 0 0 .9rem; max-width: var(--measure); text-wrap: pretty; }
 a { color: #1d5479; text-underline-offset: .15em; text-decoration-thickness: .06em; }
 a:hover { text-decoration-thickness: .13em; }
 :focus-visible { outline: 3px solid var(--wood); outline-offset: 3px; }
@@ -40,7 +40,7 @@ a:hover { text-decoration-thickness: .13em; }
 .table-cloth > .tally { display: block; width: 100%; height: auto; margin: 2.4rem 0 0; }
 .figures { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.6rem clamp(2rem, 5vw, 5rem); margin: 2.6rem 0 0; max-width: none; }
 .figures dt { font-size: clamp(1.9rem, 3vw, 2.7rem); line-height: 1.1; color: #fff; padding-top: .9rem; border-top: 2px solid var(--wood); }
-.figures dd { margin: .5rem 0 0; line-height: 1.4; }
+.figures dd { margin: .5rem 0 0; line-height: 1.4; text-wrap: balance; }
 .verdict { font-size: 1.55rem; font-weight: 600; margin: 1rem 0 0; color: var(--face); }
 
 .hero h1 { max-width: 27ch; font-size: clamp(2.3rem, 5vw, 4rem); }
@@ -72,7 +72,7 @@ a:hover { text-decoration-thickness: .13em; }
 .alone .shut .foil { transform: translate(18px, -14px); }
 .field { display: block; width: 100%; height: auto; margin-top: 1.4rem; opacity: .5; }
 .phone { display: none; }
-.refusals { list-style: none; padding: 0; max-width: none; columns: 2 24rem; column-gap: 5rem; }
+.sheet .refusals { list-style: none; padding: 0; max-width: none; columns: 2 24rem; column-gap: 5rem; }
 .refusals li { break-inside: avoid; padding: 0; margin-bottom: 1.2rem; }
 .refusals p { margin: 0 0 .2rem; }
 .switch { display: flex; }
@@ -124,20 +124,23 @@ th:last-child, td:last-child { padding-right: 0; }
 .result { max-width: 40rem; }
 .result th[scope] { font-weight: 400; }
 .result td.n { font-size: 1.3rem; }
-.list small { display: block; color: var(--quiet); font-size: .86rem; line-height: 1.3; }
+td small { display: block; color: var(--quiet); font-size: .86rem; line-height: 1.3; }
 .list .stick { width: 9rem; padding-top: .75rem; }
 .stick svg { display: block; width: 8rem; overflow: visible; }
 .find { display: flex; flex-wrap: wrap; gap: 1rem 1.6rem; margin: 0 0 1.4rem; }
 .find label { display: grid; gap: .2rem; color: var(--quiet); }
 .find label:first-child { flex: 1 1 18rem; max-width: 30rem; }
-.find input, .find select { font: inherit; color: var(--ink); background: #fff; border: 1px solid var(--quiet); border-radius: 0; padding: .4rem .6rem; min-height: 2.6rem; }
-#more { font: inherit; margin-top: 1.4rem; background: var(--cloth); color: #fff; border: 0; padding: .6rem 1.3rem; cursor: pointer; }
+.find input, .find select { font: inherit; color: var(--ink); background: #fff; border: 1px solid var(--quiet); border-radius: 0; padding: .4rem .6rem; min-height: 2.75rem; }
+#more { font: inherit; font-weight: 600; min-height: 2.75rem; margin-top: 1.4rem; background: var(--cloth); color: #fff; border: 0; padding: .6rem 1.3rem; cursor: pointer; }
 summary { cursor: pointer; font-weight: 600; }
 pre { background: var(--cloth); color: var(--chalk); padding: 1.2rem 1.4rem; overflow-x: auto; font: .82rem/1.55 ui-monospace, Menlo, Consolas, monospace; }
 
 .reasons { align-items: start; }
 .reasons article { scroll-margin-top: 1rem; }
 .reasons .tally { display: block; width: 100%; height: auto; margin: 0 0 1.1rem; }
+dd th, dd td { padding-bottom: .35rem; padding-top: .35rem; }
+dd table { margin-top: .2rem; }
+dd p { margin-bottom: .4rem; }
 .used { columns: 2 14rem; margin-top: .7rem; font-size: .95rem; }
 article:target h2 { text-decoration: underline; text-decoration-color: var(--wood); text-decoration-thickness: .2em; }
 

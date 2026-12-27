@@ -138,7 +138,7 @@ the source. {judged}</p>
 records. {fig["replayed_the_same"]:,} came out the same.</p>
 {drilled}</section>
 <section class="wide"><h2>What this report rests on</h2>
-<p>The investigator read {sum(r["investigated"] for r in leads)} leads. {how} It thinks with Gemma 4 12B, a language model running on the same
+<p>The investigator read {sum(r["investigated"] for r in leads)} leads, chosen by rule: {how[:1].lower() + how[1:]} It thinks with Gemma 4 12B, a language model running on the same
 computer. No real auditor made or checked these decisions, and no organization named here was contacted.</p>
 <p>Take the <a href="{name}.json">results</a> or <a href="{name}.traces.jsonl">every trace, one to a line</a>.</p></section>
 </div>""", kind="report")

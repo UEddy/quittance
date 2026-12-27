@@ -4,6 +4,7 @@
 """
 import argparse
 import os
+import re
 import shutil
 from html import escape
 from pathlib import Path
@@ -78,6 +79,23 @@ def source(text: str) -> str:
     return escape(text)
 
 
+PAIR = re.compile(r"Published as '(.+)', now as '(.+)'")
+SPAN = re.compile(r"Published as '(.+)' (until|from) (\d{4}-\d\d-\d\d)(?: to (\d{4}-\d\d-\d\d))?, by (.+)")
+
+
+def proof(evidence: list[str]) -> str:
+    """What a reason rests on: names side by side in a table, or a published page with the words taken from it."""
+    if pairs := [m.groups() for e in evidence if (m := PAIR.fullmatch(e))]:
+        return ("<table><thead><tr><th>Name the department stopped using</th><th>Later name</th></tr></thead><tbody>"
+                + "".join(f"<tr><td>{escape(old)}</td><td>{escape(' '.join(new.split()))}</td></tr>" for old, new in pairs) + "</tbody></table>")
+    if spans := [m.groups() for e in evidence if (m := SPAN.fullmatch(e))]:
+        when = [f"Until {day(a)}" if kind == "until" else day(a) if a == b else f"{day(a)} to {day(b)}" for _, kind, a, b, _ in spans]
+        return ("<table><thead><tr><th>Name as published</th><th>Agreements started</th></tr></thead><tbody>"
+                + "".join(f"<tr><td>{escape(' '.join(s[0].split()))}<small>{escape(s[4])}</small></td><td>{w}</td></tr>" for s, w in zip(spans, when))
+                + "</tbody></table>")
+    return "".join(f"<p>{source(e)}</p>" for e in evidence)
+
+
 def rows_table(rows: list[dict]) -> str:
     out = []
     for r in rows:
@@ -120,7 +138,7 @@ def lead_page(lead: dict, quittances: dict, refused: dict, rows: list[dict], nam
 <dl><dt>Written by</dt><dd>The investigator, {day(q['decided_on'])}</dd>
 <dt>Sealed by</dt><dd>The sealer. {escape(q['seal']['why'])}</dd>
 <dt>Covers</dt><dd>{covers(q)}</dd>
-<dt>Sources</dt><dd><ul>{''.join(f'<li>{source(e)}</li>' for e in q['evidence'])}</ul></dd></dl>
+<dt>Rests on</dt><dd>{proof(q['evidence'])}</dd></dl>
 <p><a href="../reasons.html#{q['id']}">Every lead this reason explained</a></p></section>"""
     else:
         could = "".join(f"<li>{escape(w)}</li>" for w in check.weakened_by)
@@ -237,10 +255,10 @@ def reasons_page(data: dict) -> str:
         what = q.get("program") or (f"{q['department']}, {HABITS[q['name_rule']]}" if q.get("department") else None) or biggest["facts"]["recipient"]
         new = [r for r in used if not r["investigated"]]
         items.append((len(used), f"""<article id="{q['id']}"><h2>{escape(what)}</h2>
-{tally(sum(r['facts']['current_value'] for r in used), q['id'], True, title=f"{len(used)} leads explained", sealed=True)}
+{tally(sum(r['facts']['current_value'] for r in used), q['id'], True, title=f"{many(len(used), 'lead')} explained", sealed=True)}
 <blockquote>{escape(q['because'])}</blockquote>
-<dl><dt>Covers</dt><dd>{covers(q)}</dd><dt>Sources</dt><dd><ul>{''.join(f'<li>{source(e)}</li>' for e in q['evidence'])}</ul></dd></dl>
-<details><summary>{len(used)} lead{'s' if len(used) != 1 else ''} explained{f', {len(new)} of them never read by the investigator' if new else ''}</summary>
+<dl><dt>Covers</dt><dd>{covers(q)}</dd><dt>Rests on</dt><dd>{proof(q['evidence'])}</dd></dl>
+<details><summary>{many(len(used), 'lead')} explained{f', {len(new)} of them never read by the investigator' if new else ''}</summary>
 <ul class="used">{''.join(f'<li><a href="lead/{r["lead"]}.html">{escape(r["facts"]["recipient"])}</a> {money(r["facts"]["current_value"])}</li>' for r in used)}</ul></details></article>"""))
     items.sort(key=lambda x: -x[0])
     return page("Sealed reasons: Quittance", f"""<section class="table-cloth"><h1>{len(items)} sealed reasons</h1>
