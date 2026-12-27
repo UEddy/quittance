@@ -194,11 +194,3 @@ The sticks here are cut to the lead's real value on the Exchequer's scale of wid
     TEST_DATABASE_URL=postgresql://localhost/a_scratch_database pytest
 
 The tests drop and recreate a schema named `grants` in that database. Their rows are made up.
-
-## Licences
-
-The grants file is
-published by the Government of Canada and contains information licensed under the
-[Open Government Licence – Canada](https://open.canada.ca/en/open-government-licence-canada). The notes are the government's own Question
-Period notes, under the same licence. The model is Gemma 4 12B by Google, under the Apache License 2.0. The type is
-[Junicode](https://github.com/psb1558/Junicode-font) by Peter Baker, under the Open Font License.

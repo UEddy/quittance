@@ -1,0 +1,8 @@
+# Notices
+
+**Government of Canada data and notes.** `sample/`, `results/`, `review/` and `site/` hold parts of the Government of Canada's published grants
+and contributions and of its Question Period notes. Contains information licensed under the
+[Open Government Licence – Canada](https://open.canada.ca/en/open-government-licence-canada).
+
+**Junicode.** The font files in `web/fonts/` and `site/fonts/` are used under the SIL Open Font License. Its full text and copyright notice are
+in [`web/fonts/OFL.txt`](web/fonts/OFL.txt) and travel with the files.
