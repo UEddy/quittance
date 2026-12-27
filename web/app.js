@@ -1,3 +1,18 @@
+const pair = document.getElementById("pair");
+if (pair) {
+  // The halves arrive apart and meet once. After that they move only when asked.
+  const button = document.getElementById("split");
+  const set = (apart) => {
+    pair.classList.toggle("apart", apart);
+    button.textContent = apart ? "Put the halves together" : "Split the halves";
+  };
+  if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    set(true);
+    setTimeout(() => set(false), 1100);
+  }
+  button.addEventListener("click", () => set(!pair.classList.contains("apart")));
+}
+
 const field = document.getElementById("field");
 if (field) {
   const tell = document.getElementById("tell");

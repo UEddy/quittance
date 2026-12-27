@@ -38,9 +38,28 @@ a:hover { text-decoration-thickness: .13em; }
 .table-cloth .tally { display: block; width: 100%; max-width: 66rem; height: auto; margin: 2.4rem 0 0; }
 .verdict { font-size: 1.55rem; font-weight: 600; margin: 1rem 0 0; color: var(--face); }
 
-.lede { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 1.2rem 4rem; }
-.lede h1 { flex: 1 1 24rem; }
-.lede .says { flex: 1 1 22rem; max-width: 34rem; margin: 0 0 .4rem; }
+.lede { display: grid; grid-template-columns: 7fr 5fr; gap: 1.2rem clamp(2rem, 6vw, 6rem); align-items: end; }
+.lede h1 { max-width: 15ch; font-size: clamp(2.3rem, 5vw, 4rem); }
+.lede .says { margin: 0 0 .5rem; }
+.pair { margin: clamp(1.6rem, 4vw, 3rem) 0 0; max-width: 76rem; }
+.pair .tally { margin: 0; max-width: none; overflow: visible; }
+.pair .foil { transition: transform .7s cubic-bezier(.3, .9, .3, 1); }
+.pair.apart .foil { transform: translate(46px, -22px); }
+.half { max-width: none; margin: 0; line-height: 1.35; font-size: 1.12rem; }
+.half b { display: block; color: var(--face); font-size: 1rem; }
+.upper { width: min(30rem, 100%); margin-left: 15%; padding-bottom: 1.4rem; }
+.lower { width: min(34rem, 100%); padding-top: .4rem; }
+.foot { display: flex; flex-wrap: wrap; gap: 1.4rem 3rem; align-items: end; justify-content: space-between; }
+.ways { margin: 0; display: flex; flex-wrap: wrap; gap: .8rem; }
+.go, #split { font: inherit; font-weight: 600; padding: .6rem 1.3rem; border: 2px solid var(--wood); text-decoration: none; cursor: pointer; }
+.go { background: var(--wood); color: var(--cut); }
+#split { background: none; color: var(--chalk); font-weight: 400; }
+.wall { border-top: 1px solid var(--thread); }
+.wall h2 { color: #fff; font-size: 2rem; }
+.wall .count { margin-top: .6rem; }
+.refusals { list-style: none; padding: 0; max-width: none; columns: 2 24rem; column-gap: 5rem; }
+.refusals li { break-inside: avoid; padding: 0; margin-bottom: 1.2rem; }
+.refusals p { margin: 0 0 .2rem; }
 .count { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 1rem 2rem; margin: 2.4rem 0 1.2rem; }
 .count p { font-size: 1.55rem; line-height: 1.25; font-weight: 600; color: var(--face); margin: 0; max-width: 36rem; min-height: 2.5em; }
 .switch { display: flex; }
@@ -128,7 +147,11 @@ footer p:last-child { margin: 0; }
   .count p { margin-bottom: 1rem; }
   #field { pointer-events: none; } /* too small to tap here, and the list below has them all */
   .key span { display: none; }
-  .hero { padding-left: 1rem; padding-right: 1rem; }
+  .lede { display: block; }
+  .lede .says { margin-top: 1rem; }
+  .upper { margin-left: 0; padding-bottom: 1.2rem; }
+  .pair .tally { width: 175%; max-width: none; }
+  .pair { overflow: hidden; }
   .stage { display: block; }
   .stage .tally { margin-bottom: 1.2rem; }
   .kept { margin-top: 1.6rem; }
@@ -146,4 +169,4 @@ footer p:last-child { margin: 0; }
   .largest td:nth-child(n+2):nth-child(-n+3), .largest th:nth-child(n+2):nth-child(-n+3) { display: none; }
   .list td:nth-child(3), .list th:nth-child(3), .list .stick, .list thead td { display: none; }
 }
-@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } #field .foil { transition: none; } }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } #field .foil, .pair .foil { transition: none; } }

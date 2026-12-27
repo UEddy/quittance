@@ -1,39 +1,64 @@
-"""One audit by three agents. The first auditor raises leads, a reviewer explains some, the second auditor starts again.
+"""One audit by four agents, thinking with a language model that runs on this machine.
 
-  python -m quittance.run dec-25 review/2026-12-25.json
+  python -m quittance.run dec-27
 
-Everything the agents do goes into Meko as it happens, and nothing is kept here. Stop it at any point and run the same
-line again: it reads what is already decided under that name and carries on with the rest.
+The first auditor raises leads. The investigator looks for an ordinary explanation of the largest ones, and the sealer
+decides which of its reasons other agents may rely on. The second auditor starts again from the records, with those reasons.
+Everything they do goes into Meko as it happens, and nothing is kept here. Stop it at any point and run the same line again:
+it reads what is already decided under that name and carries on with the rest.
 """
 import argparse
 import datetime as dt
-import json
 import os
 import queue
 import sys
+from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import psycopg
 
-from . import checks
-from .agents import Auditor, Decision, Reviewer
+from . import checks, library
+from .agents import Auditor, Decision, Sealer
+from .investigate import Investigator, could_be_longer
 from .memory import Meko
-from .reasons import Quittance, fits
+from .model import Model
+from .names import LaterNames
+from .people import is_person
+from .reasons import read
 from .trace import same_lead
 
 CHECKS = ("grew_by_amendment", "went_quiet")
+LARGEST, BUSY = 40, 3
+HOW_CHOSEN = (f"Of the leads that an extension or a new name could explain, the {LARGEST} largest from each check, and the largest "
+              f"in every program that had {BUSY} or more. Leads about a grant to one named person were left out.")
 
 
-def named(record: dict, on: str) -> Quittance:
-    """A written reason, numbered by what it says so that writing it twice makes one."""
-    record = {**record, "decided_on": on, "evidence": tuple(record["evidence"])}
-    return Quittance(**{**record, "id": checks.digest(record)[:12]})
+def chosen(leads: list, db) -> list:
+    """What the investigator reads. The rule is fixed, so nobody picks leads that happen to work."""
+    people = {i for i, *who in db.execute(
+        "select row_id, recipient, recipient_type, owner_org from grants.rows where row_id = any(%s)",
+        (sorted({i for lead in leads for i in lead.row_ids}),)) if is_person(*who)}
+    leads = sorted((x for x in leads if not people & set(x.row_ids) and could_be_longer(x)), key=lambda x: -x.facts["current_value"])
+    raised = Counter((x.check, x.facts.get("program")) for x in leads if x.check == "grew_by_amendment")
+    picked, seen = [], Counter()
+    for lead in leads:
+        program = (lead.check, lead.facts.get("program"))
+        first = not seen[program] and raised[program] >= BUSY
+        seen[program] += 1
+        seen[lead.check] += 1
+        if seen[lead.check] <= LARGEST or first:
+            picked.append(lead)
+    return picked
 
 
-def audit(leads: list, memory, agent: str, run: str, dsn: str, workers: int = 12) -> int:
+def finished(memory, run: str, agent: str) -> set[str]:
+    return {c["metadata"].get("key") for c in memory.cases(run) if c["agent_id"] == agent and c["message_count"]}
+
+
+def audit(leads: list, memory, agent: str, run: str, dsn: str, model=None, workers: int = 12) -> int:
     """One auditor's pass over the leads it hasn't decided yet. Says how many were already done."""
-    done = {c["metadata"].get("key") for c in memory.cases(run) if c["agent_id"] == agent and c["message_count"]}
+    done = finished(memory, run, agent)
     connections = queue.Queue()
     for _ in range(workers):
         connections.put(psycopg.connect(dsn, autocommit=True))
@@ -41,7 +66,7 @@ def audit(leads: list, memory, agent: str, run: str, dsn: str, workers: int = 12
     def one(lead):
         db = connections.get()
         try:
-            Auditor(agent, db, memory, run).decide(lead)
+            Auditor(agent, db, memory, run, model).decide(lead)
         finally:
             connections.put(db)
     try:
@@ -54,34 +79,30 @@ def audit(leads: list, memory, agent: str, run: str, dsn: str, workers: int = 12
     return len(done & {lead.id for lead in leads})
 
 
-def review(leads: list, written: list[Quittance], read: list[str], memory, run: str, db) -> int:
-    """Hand the reviewer each lead it read, in the case where the first auditor raised it."""
-    cases = memory.cases(run)
-    raised_in = {c["metadata"]["key"]: c["id"] for c in cases if c["agent_id"] == "auditor-1"}
-    done = {c["metadata"]["key"] for c in cases if c["agent_id"] == "reviewer" and c["message_count"]}
-    todo = {lead.subject: Decision(lead, True, "", None, raised_in[lead.id]) for lead in leads if lead.subject in read}
-    reviewer, covered, wrote_on = Reviewer("reviewer", memory, run), {}, set()
-    for quittance in written:
-        fitting = [d for d in todo.values() if fits(quittance, d.lead, db)[0]]
-        # A reason about a program can be written while reading a lead in it that the reason turns out not to fit.
-        first = max(fitting or [d for d in todo.values() if quittance.program == d.lead.facts.get("program")],
-                    key=lambda d: d.lead.facts["current_value"])
-        covered |= {d.lead.subject: quittance.id for d in fitting}
-        if fitting:
-            wrote_on.add(first.lead.subject)
-        if quittance.id not in done:
-            reviewer.review(first, quittance)
-    for subject, decision in todo.items():
-        if subject not in wrote_on and decision.lead.id not in done:
-            reviewer.review(decision, None, covered.get(subject))
-    return len(done)
+def investigate(leads: list, investigator, sealer, memory, run: str, say=lambda *_: None) -> int:
+    """Each lead in turn. A reason that is sealed is in shared memory before the next lead is opened, so it can save work there."""
+    raised_in = {c["metadata"]["key"]: c["id"] for c in memory.cases(run) if c["agent_id"] == "auditor-1"}
+    done, judged = finished(memory, run, investigator.name), finished(memory, run, sealer.name)
+    cases = {c["metadata"]["key"]: c["id"] for c in memory.cases(run) if c["agent_id"] == investigator.name}
+    for n, lead in enumerate(leads, 1):
+        if lead.id in done:
+            turn = memory.turns(cases[lead.id], investigator.name)[-1]
+            written, case = next(iter(read([turn["output"]])), None), cases[lead.id]
+        else:
+            written, case = investigator.investigate(lead, raised_in.get(lead.id, ""))
+        sealed = None
+        if written and written.id not in judged:
+            sealed = sealer.judge(lead, written, case)
+            judged.add(written.id)
+        say(n, lead, written, sealed)
+    return len(done & {lead.id for lead in leads})
 
 
-def recall(memory, run: str, quittance_id: str, because: str, db) -> list[tuple[str, Decision]]:
+def recall(memory, run: str, quittance_id: str, because: str, db, model=None) -> list[tuple[str, Decision]]:
     """Withdraw a reason, then use the traces to find every decision that rested on it and make only those again."""
-    reviewer = Reviewer("reviewer", memory, run)
-    case = memory.open_case(reviewer.name, f"Withdraw quittance {quittance_id}", run, {"key": f"withdraw-{quittance_id}"})
-    reviewer.withdraw(case, quittance_id, because)
+    sealer = Sealer("sealer", memory, run)
+    case = memory.open_case(sealer.name, f"Withdraw quittance {quittance_id}", run, {"key": f"withdraw-{quittance_id}"})
+    sealer.withdraw(case, quittance_id, because)
     redone = []
     for c in memory.cases(run):
         if not c["agent_id"].startswith("auditor"):
@@ -90,7 +111,7 @@ def recall(memory, run: str, quittance_id: str, because: str, db) -> list[tuple[
         if last["quittance"] == quittance_id:
             kept = next(s["file"] for s in last["steps"] if s["kind"] == "keep")
             lead = same_lead(memory.file(c["id"], c["agent_id"], kept))
-            redone.append((c["agent_id"], Auditor(c["agent_id"], db, memory, run).decide(lead, again=quittance_id)))
+            redone.append((c["agent_id"], Auditor(c["agent_id"], db, memory, run, model).decide(lead, again=quittance_id)))
     return redone
 
 
@@ -104,23 +125,41 @@ def note(memory, run: str, what: str, **kept):
 def main():
     p = argparse.ArgumentParser(prog="quittance.run", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("run", help="a name for this run")
-    p.add_argument("review", type=Path)
+    p.add_argument("--notes", type=Path, default=Path("data/notes"), help="where python -m quittance.library put the notes")
+    p.add_argument("--without-model", action="store_true", help="show what is left when nothing thinks")
+    p.add_argument("--keep-answers", type=Path, help="write every answer of the model to this file, to repeat the run without it")
+    p.add_argument("--read", type=int, help="stop the investigator after this many leads")
     a = p.parse_args()
-    dsn, given, meko = os.environ["DATABASE_URL"], json.loads(a.review.read_text()), Meko()
+    dsn, meko = os.environ["DATABASE_URL"], Meko()
     if not meko.datapack:
         sys.exit("Set MEKO_DATAPACK_ID, so this run is kept in a datapack of its own.")
+    model = None if a.without_model else Model(keep=a.keep_answers)
     with psycopg.connect(dsn, autocommit=True) as db:
         leads = [lead for name in CHECKS for lead in checks.run(db, name)]
-        print(f"{len(leads)} leads", flush=True)
+        read_these = chosen(leads, db)[:a.read]
+        print(f"{len(leads)} leads, {len(read_these)} to investigate", flush=True)
         done = sum(bool(c["message_count"]) for c in meko.cases(a.run) if c["agent_id"] != "runner")
-        note(meko, a.run, "Carried on after a stop" if done else "Started", leads=len(leads), cases_done=done)
-        for agent in ("auditor-1", "reviewer", "auditor-2"):
-            if agent == "reviewer":
-                before = review(leads, [named(q, given["written_on"]) for q in given["quittances"]], given["reviewed"], meko, a.run, db)
-            else:
-                before = audit(leads, meko, agent, a.run, dsn)
+        note(meko, a.run, "Carried on after a stop" if done else "Started", leads=len(leads), cases_done=done,
+             how_chosen=HOW_CHOSEN, model=model and model.about())
+
+        def finish(agent, before):
             note(meko, a.run, f"{agent} finished")
             print(f"{agent}: finished{f', {before} of them done before this start' if before else ''}", flush=True)
+
+        finish("auditor-1", audit(leads, meko, "auditor-1", a.run, dsn))
+        if model:
+            shelf = Meko(datapack=os.environ["MEKO_LIBRARY_ID"])
+            notes = {library.key(n): n for n in library.fetch(a.notes)}
+            later = LaterNames(db, next(x for x in leads if x.check == "went_quiet").facts["cutoff"])
+            investigator = Investigator("investigator", db, meko, a.run, model, shelf, notes, later)
+            sealer = Sealer("sealer", meko, a.run, model, shelf)
+
+            def say(n, lead, written, sealed):
+                print(f"{n:3} {lead.facts['recipient'][:50]:50} "
+                      f"{'sealed' if sealed else 'refused' if sealed is False else 'written before' if written else '-'}", flush=True)
+            finish("investigator", investigate(read_these, investigator, sealer, meko, a.run, say))
+        # The model answers one question at a time, so more workers would only wait for it.
+        finish("auditor-2", audit(leads, meko, "auditor-2", a.run, dsn, model, 1 if model else 12))
 
 
 if __name__ == "__main__":

@@ -14,9 +14,9 @@ import psycopg
 from .checks import CHECKS, REFUSED
 from .people import is_person, withheld
 from .reasons import NAME_RULES
-from .page import OPEN, dated, day, money, page
+from .page import OPEN, ROWS, dated, day, money, page
 from .report import load
-from .story import follow_page, report_page
+from .story import FOLLOWED, HABITS, follow_page, report_page
 from .tally import mark, small, tally
 from .telling import AGENT, many, raw, steps_of
 
@@ -55,7 +55,8 @@ def doubts(f: dict) -> list[str]:
 def covers(q: dict) -> str:
     if q.get("program"):
         span = (f", for agreements that started from {day(q['started_from'])}" if q.get("started_from") else "") + (
-            f", for agreements that started by {day(q['started_to'])}" if q.get("started_to") else "")
+            f", for agreements that started by {day(q['started_to'])}" if q.get("started_to") else "") + (
+            f" and ran past {day(q['ran_until'])}" if q.get("ran_until") else "")
         return (f"Every agreement in {escape(q['program'])}{span}, as long as it pays no more than "
                 f"{q['max_yearly_times']:g} times as much per year as at first.")
     if q.get("department"):
@@ -66,6 +67,9 @@ def covers(q: dict) -> str:
 
 
 def source(text: str) -> str:
+    title, _, where = text.rpartition(": https://")
+    if title:
+        return f'<a href="https://{escape(where)}">{escape(" ".join(title.split())[:-12])}</a>, {day(title[-10:])}'
     if text.startswith("https://"):
         host = urlparse(text).netloc.removeprefix("www.")
         tail = text.rstrip("/").rsplit("/", 1)[-1].split("?")[0]
@@ -89,13 +93,13 @@ def rows_table(rows: list[dict]) -> str:
 
 def part(trace: dict, lead: dict, names: dict) -> str:
     """One agent's turn. A reason written while reading another lead says which one."""
-    other = trace.get("lead") if trace["agent"] == "reviewer" and trace["lead"] != lead["lead"] else None
+    other = trace.get("lead") if trace["agent"] in ("investigator", "sealer") and trace["lead"] != lead["lead"] else None
     about = f', on <a href="{other}.html">another lead, {escape(names[other])}</a>' if other else ""
     return (f'<h3>{AGENT[trace["agent"]]}{about}</h3><ol>'
             + "".join(f"<li>{escape(s)}</li>" for s in steps_of(trace, dated)) + "</ol>")
 
 
-def lead_page(lead: dict, quittances: dict, rows: list[dict], names: dict) -> str:
+def lead_page(lead: dict, quittances: dict, refused: dict, rows: list[dict], names: dict) -> str:
     f, check = lead["facts"], CHECKS[lead["check"]]
     where = escape(f["department"] or "an unnamed department") + (f", {escape(f['program'])}" if f.get("program") else "")
     shown = (f"The first and latest published versions of one agreement with {where}." if lead["check"] == "grew_by_amendment"
@@ -105,13 +109,16 @@ def lead_page(lead: dict, quittances: dict, rows: list[dict], names: dict) -> st
     name = f["recipient"]
     verdict = "Left alone, because a reason fits" if whole else "Still open"
     chain = [t for t in lead["traces"] if t["agent"] != "auditor-2"]
-    if whole and not any(t["quittance"] == q["id"] for t in chain):
-        chain.append(q["trace"])
+    if whole:
+        chain += ([] if any(t["quittance"] == q["id"] for t in chain) else [q["trace"]]) + [q["seal"]]
+    elif chain and chain[-1]["quittance"] in refused:
+        chain.append(refused[chain[-1]["quittance"]]["seal"])
     chain += [t for t in lead["traces"] if t["agent"] == "auditor-2"]
     if whole:
         reason = f"""<section class="reason"><h2>The reason</h2>
 <blockquote>{escape(q['because'])}</blockquote>
-<dl><dt>Written by</dt><dd>{escape(q['decided_by'][0].upper() + q['decided_by'][1:])}, {day(q['decided_on'])}</dd>
+<dl><dt>Written by</dt><dd>The investigator, {day(q['decided_on'])}</dd>
+<dt>Sealed by</dt><dd>The sealer. {escape(q['seal']['why'])}</dd>
 <dt>Covers</dt><dd>{covers(q)}</dd>
 <dt>Sources</dt><dd><ul>{''.join(f'<li>{source(e)}</li>' for e in q['evidence'])}</ul></dd></dl>
 <p><a href="../reasons.html#{q['id']}">Every lead this reason explained</a></p></section>"""
@@ -136,7 +143,7 @@ def lead_page(lead: dict, quittances: dict, rows: list[dict], names: dict) -> st
 <p>{shown}</p>
 {doubt}{rows_table(rows)}</section>
 <section class="wide"><h2>Run it again</h2>
-<p>This is the exact query. It has no model in it, so it gives the same lead every time until the records change.</p>
+<p>This is the exact query that raised the lead. No model touches it, so it gives the same lead until the records change.</p>
 <details><summary>Show the query</summary><pre><code>{escape(check.sql.strip())}</code></pre></details></section>
 </div></article>""", depth=1)
 
@@ -157,8 +164,8 @@ def field(leads: list[dict]) -> str:
 def index(data: dict) -> str:
     leads = sorted(data["leads"], key=lambda r: -r["facts"]["current_value"])
     alone, shared = sum(r["raised_alone"] for r in leads), sum(r["raised_shared"] for r in leads)
-    unseen = sum(not r["raised_shared"] and not r["reviewed"] for r in leads)
-    read, sealed = sum(r["reviewed"] for r in leads), len(data["quittances"])
+    unseen = sum(not r["raised_shared"] and not r["investigated"] for r in leads)
+    read, sealed = sum(r["investigated"] for r in leads), len(data["quittances"])
     listing = "".join(
         f'<tr data-check="{r["check"]}" data-state="{"open" if r["raised_shared"] else "shut"}">'
         f'<td class="stick"><svg viewBox="0 0 37 11">{small(r["facts"]["current_value"], not r["raised_shared"], 0, 3)}</svg></td>'
@@ -168,27 +175,37 @@ def index(data: dict) -> str:
     result = "".join(
         f"<tr><th scope=\"row\">{label}</th>" + "".join(f'<td class="n">{v:,}</td>' for v in (
             len(some), sum(r["raised_alone"] for r in some), sum(r["raised_shared"] for r in some))) + "</tr>"
-        for label, some in ((f"Leads the reviewer read", [r for r in leads if r["reviewed"]]),
-                            ("Leads the reviewer never saw", [r for r in leads if not r["reviewed"]])))
+        for label, some in ((f"Leads the investigator read", [r for r in leads if r["investigated"]]),
+                            ("Leads it never read", [r for r in leads if not r["investigated"]])))
     refused = "".join(f"<dt>{ASKED[k]}</dt><dd>{escape(v)}</dd>" for k, v in REFUSED.items())
+    lead = next(r for r in leads if r["lead"] == FOLLOWED)
+    f, q = lead["facts"], data["quittances"][lead["quittance"]]
     return page("Quittance: public grants, audited once", f"""<section class="table-cloth hero">
 <div class="lede"><h1>Explain a false alarm once, and the next auditor won’t chase it</h1>
-<p class="says">Quittance checks Canada’s 1,383,317 published grant records and raises leads. When a reviewer explains one, the
-reason is sealed in Meko. The next auditor finds it, tests it against the records, and leaves the lead alone only if it still fits.</p></div>
+<p class="says">Quittance checks {ROWS} published grant records and raises leads. An AI investigator works out why one might be ordinary. A second
+agent tries to fault its reason, then seals it in Meko, and every auditor after that can use it.</p></div>
+<div class="pair" id="pair">
+<p class="half upper"><b>One agent’s question</b> Canada’s records show the World Trade Organization’s funding stopping in {f["last_start"][:4]}. Did it disappear?</p>
+{tally(f["current_value"], lead["lead"], True, title="A tally stick in two halves")}
+<div class="foot"><p class="half lower"><b>Another agent’s answer, sealed earlier</b> {escape(q["because"])}</p>
+<p class="ways"><a class="go" href="follow.html">Follow this decision</a><button type="button" id="split">Split the halves</button></p></div>
+</div>
+</section>
+<section class="table-cloth wall"><h2>{len(leads):,} leads, one stick each</h2>
 <div class="count"><p id="tell" data-alone="{alone:,} leads raised when each auditor works alone." data-shared="{shared:,} leads raised when sealed reasons are shared. The {alone - shared} whole sticks are explained.">{shared:,} leads raised when sealed reasons are shared. The {alone - shared} whole sticks are explained.</p>
 <div class="switch" role="group" aria-label="Shared memory"><button type="button" data-set="alone" aria-pressed="false">Working alone</button><button type="button" data-set="remembering" aria-pressed="true">Sharing reasons</button></div></div>
 {field(leads)}
-<p class="key">Each stick is one lead, largest first. A split stick is still open.<span> Choose one to see how it was decided.</span>
-<a href="follow.html">Follow one decision from start to finish</a></p>
+<p class="key">Largest first. A split stick is still open.<span> Choose one to see how it was decided.</span></p>
 </section>
 <div class="sheet">
 <section><h2>{unseen} leads explained by reasons written about other leads</h2>
-<p>A stand-in reviewer read {read} leads and sealed {sealed} reasons. A second auditor then ran the same two checks over the whole file.</p>
+<p>The investigator read {read} leads and wrote {sealed + len(data["refused"])} reasons. The sealer refused {len(data["refused"]) or "none"} of them.
+A second auditor then ran the same two checks over the whole file.</p>
 <div class="scroll"><table class="result"><thead><tr><td></td><th class="n">Leads</th><th class="n">Raised working alone</th><th class="n">Raised sharing reasons</th></tr></thead><tbody>{result}</tbody></table></div></section>
 <section class="named"><h2>Named after a receipt</h2>
 <p>The medieval Exchequer recorded a payment by cutting notches across a hazel stick and splitting it down its length. The payer kept one half
 and the Exchequer the other. When the halves were brought together and the notches met, the account was settled.</p>
-<p>Here a lead is one half and a reviewer’s reason is the other. The notches are the lead’s real value, on the Exchequer’s own scale of widths:
+<p>Here a lead is one half and a sealed reason is the other. The notches are the lead’s real value, on the Exchequer’s own scale of widths:
 a palm is $1 billion, a thumb $100 million, a little finger $10 million and a barleycorn $1 million.</p></section>
 <section class="wide" id="leads"><h2>All {len(leads):,} leads</h2>
 <form id="find" class="find"><label>Find an organization or department<input type="search" name="q" autocomplete="off"></label>
@@ -211,20 +228,33 @@ def reasons_page(data: dict) -> str:
     items = []
     for q in data["quittances"].values():
         used = [r for r in data["leads"] if r["quittance"] == q["id"]]
+        if not used:
+            continue
         biggest = max(used, key=lambda r: r["facts"]["current_value"])
-        what = q.get("program") or q.get("department") or biggest["facts"]["recipient"]
-        new = [r for r in used if not r["reviewed"]]
+        what = q.get("program") or (f"{q['department']}, {HABITS[q['name_rule']]}" if q.get("department") else None) or biggest["facts"]["recipient"]
+        new = [r for r in used if not r["investigated"]]
         items.append((len(used), f"""<article id="{q['id']}"><h2>{escape(what)}</h2>
 {tally(sum(r['facts']['current_value'] for r in used), q['id'], True, title=f"{len(used)} leads explained")}
 <blockquote>{escape(q['because'])}</blockquote>
 <dl><dt>Covers</dt><dd>{covers(q)}</dd><dt>Sources</dt><dd><ul>{''.join(f'<li>{source(e)}</li>' for e in q['evidence'])}</ul></dd></dl>
-<details><summary>{len(used)} lead{'s' if len(used) != 1 else ''} explained{f', {len(new)} of them never read by the reviewer' if new else ''}</summary>
+<details><summary>{len(used)} lead{'s' if len(used) != 1 else ''} explained{f', {len(new)} of them never read by the investigator' if new else ''}</summary>
 <ul class="used">{''.join(f'<li><a href="lead/{r["lead"]}.html">{escape(r["facts"]["recipient"])}</a> {money(r["facts"]["current_value"])}</li>' for r in used)}</ul></details></article>"""))
     items.sort(key=lambda x: -x[0])
     return page("Sealed reasons: Quittance", f"""<section class="table-cloth"><h1>{len(items)} sealed reasons</h1>
-<p class="says">Each one was written by a stand-in reviewer from public sources, then sealed so every auditor can use it. A reason never
-silences a lead by itself. It is tested against the records each time.</p></section>
-<div class="sheet reasons">{''.join(i for _, i in items)}</div>""")
+<p class="says">The investigator wrote each one from a published source, and the sealer checked it before anyone else could use it. A reason
+never silences a lead by itself. It is tested on the records and thought about each time.</p></section>
+<div class="sheet reasons">{''.join(i for _, i in items)}</div>{turned_down(data)}""")
+
+
+def turned_down(data: dict) -> str:
+    """The reasons the sealer refused stay in view. Seeing them is how anyone can tell whether it was too strict."""
+    if not data["refused"]:
+        return ""
+    names = {r["lead"]: r["facts"]["recipient"] for r in data["leads"]}
+    items = "".join(f'<li><p><a href="lead/{q["trace"]["lead"]}.html">{escape(names[q["trace"]["lead"]])}</a>. {escape(q["because"])}</p>'
+                    f'<p class="quiet">The sealer: {escape(q["seal"]["why"])}</p></li>' for q in data["refused"].values())
+    return f"""<div class="sheet"><section class="wide" id="refused"><h2>{many(len(data["refused"]), "reason")} the sealer refused</h2>
+<p>No other agent ever saw these, and their leads are still open.</p><ul class="refusals">{items}</ul></section></div>"""
 
 
 def build(data: dict, results: Path, db, out: Path):
@@ -247,11 +277,12 @@ def build(data: dict, results: Path, db, out: Path):
     (out / "reasons.html").write_text(reasons_page(data))
     (out / "follow.html").write_text(follow_page(data))
     (out / "report.html").write_text(report_page(data, results.stem))
-    for made in (results, results.with_suffix(".traces.jsonl")):
-        shutil.copy(made, out / made.name)
+    for made in (results, results.with_suffix(".traces.jsonl"), results.with_suffix(".drill.json")):
+        if made.exists():
+            shutil.copy(made, out / made.name)
     called = {r["lead"]: r["facts"]["recipient"] for r in data["leads"]}
     for lead in data["leads"]:
-        (out / "lead" / f"{lead['lead']}.html").write_text(lead_page(lead, data["quittances"], [rows[i] for i in lead["row_ids"]], called))
+        (out / "lead" / f"{lead['lead']}.html").write_text(lead_page(lead, data["quittances"], data["refused"], [rows[i] for i in lead["row_ids"]], called))
 
 
 def main():

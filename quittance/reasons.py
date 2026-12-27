@@ -7,7 +7,7 @@ import datetime as dt
 import json
 import re
 import uuid
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass, field, replace
 
 from .checks import Lead
 
@@ -44,10 +44,14 @@ class Quittance:
     max_yearly_times: float | None = None  # a program that pays by extending: how much more per year is still ordinary
     started_from: str | None = None     # only agreements that started in this span, where the source covers no others
     started_to: str | None = None
+    ran_until: str | None = None        # only agreements that ran at least this long, where the source is about later years
+    sealed_by: str | None = None        # the agent that checked it. Never the one that wrote it
     decided_on: str = field(default_factory=lambda: dt.date.today().isoformat())
     id: str = field(default_factory=lambda: uuid.uuid4().hex[:12])
 
     def __post_init__(self):
+        if self.sealed_by and self.sealed_by == self.decided_by:
+            raise ValueError("a reason can't be sealed by the agent that wrote it")
         if self.reason not in REASONS:
             raise ValueError(f"unknown reason {self.reason!r}")
         if not self.evidence:
@@ -63,6 +67,9 @@ class Quittance:
             raise ValueError("a department and a known name rule go with a department's change of names, and only that")
         if [self.program, self.subject, self.department].count(None) != 2:
             raise ValueError("a quittance covers one lead, one program or one department's names")
+
+    def sealed(self, by: str) -> "Quittance":
+        return replace(self, sealed_by=by)
 
     def text(self) -> str:
         """A sentence a person can read, then the record an agent can test."""
@@ -117,6 +124,8 @@ def fits(c: Quittance, lead: Lead, db) -> tuple[bool, str]:
         started = str(lead.facts.get("starts_on"))
         if (c.started_from and started < c.started_from) or (c.started_to and started > c.started_to):
             return False, f"The source covers agreements from another period, and this one started {started}."
+        if c.ran_until and str(lead.facts.get("last_end")) < c.ran_until:
+            return False, f"The source is about later years, and this one was over by {lead.facts.get('last_end')}."
         if c.max_yearly_times is not None:
             return _extended(c, lead)
     elif c.reason == "department_renamed":
@@ -157,8 +166,19 @@ def _renamed(c: Quittance, lead: Lead, db) -> tuple[bool, str]:
         if len(name.split()) < 3:
             return False, "This name is too short to tell which longer name it became."
         pattern = "{} %"
+        if _could_be_several(db, name, c.department):
+            return False, "More than one longer name starts this way, so the short one could be either."
     key = db.execute("select grants.name_key(%s)", (name,)).fetchone()[0]
     return _funded_later(db, "name_key like %s and department = %s", (pattern.format(key), c.department), lead)
+
+
+def _could_be_several(db, name: str, department: str) -> bool:
+    """'United Nations Interim' starts the name of a force in Lebanon and of another in Abyei. Initials in brackets don't count."""
+    longer = [key for key, in db.execute(
+        "select distinct grants.name_key(regexp_replace(recipient, '\\([^)]*\\)', '', 'g')) from grants.latest_version "
+        "where name_key like grants.name_key(%s) || ' %%' and department = %s", (name, department))]
+    longest = max(longer, key=len, default="")
+    return any(not f"{longest} ".startswith(f"{key} ") for key in longer)
 
 
 def _funded_later(db, where: str, values: tuple, lead: Lead) -> tuple[bool, str]:
@@ -170,3 +190,36 @@ def _funded_later(db, where: str, values: tuple, lead: Lead) -> tuple[bool, str]
     if not count:
         return False, "The records show no recent funding under the name it points to."
     return True, f"The records show {count} later agreement{'s' if count > 1 else ''} as {name}, the latest from {last}."
+
+
+def renamed_pairs(db, lead: Lead, rule: str) -> list[tuple[str, str]]:
+    """Names this department stopped using, each with the later name the rule leads to. The lead's own name comes first."""
+    old = db.execute(
+        "select recipient from (select recipient, sum(value) as held, max(last_seen) as seen from grants.latest_version "
+        "where department = %s and recipient_type in ('F', 'N') and not unjoined group by recipient) r "
+        "where seen < %s and held > 1000000 order by recipient <> %s, held desc limit 300",
+        (lead.facts["department"], lead.facts["cutoff"], lead.facts["recipient"])).fetchall()
+    pairs = []
+    for (name,) in old:
+        made = _new_name(name, rule)
+        if not made[0]:
+            if name == lead.facts["recipient"]:
+                break
+            continue
+        row = db.execute("select recipient from grants.latest_version where name_key like %s and name_key <> grants.name_key(%s) "
+                         "and department = %s and last_seen >= %s order by starts_on desc limit 1",
+                         (made[1].format(db.execute("select grants.name_key(%s)", (made[0],)).fetchone()[0]), name,
+                          lead.facts["department"], lead.facts["cutoff"])).fetchone()
+        if row:
+            pairs.append((name, row[0]))
+        elif name == lead.facts["recipient"]:
+            break
+        if len(pairs) == 12:
+            break
+    return pairs
+
+
+def _new_name(name: str, rule: str) -> tuple[str | None, str]:
+    if rule == "drop_before_dash":
+        return (name.split(" - ", 1)[1], "{}") if " - " in name else (None, "")
+    return (name, "{} %") if len(name.split()) >= 3 else (None, "")

@@ -1,18 +1,1099 @@
 {
- "quittance": "6271d8513cc0",
- "because": "A drill, to see what rests on this reason.",
- "rested_on_it": 10,
- "raised_again": 10,
+ "quittance": "00cd85fab82e",
+ "because": "A drill, to see which decisions rest on this reason.",
+ "rested_on_it": 9,
+ "raised_again": 9,
  "leads": [
-  "8e49004f3ea4",
-  "85fe11571fa2",
-  "15a20952d8c5",
-  "b4f1af4a035d",
-  "b23d308c8d19",
-  "884434888f1f",
-  "88ea81d1739f",
-  "9040ddfcb3c6",
-  "dcb2ccde36af",
-  "640d65ff8fc2"
+  "56049b846535",
+  "4583241bab2f",
+  "987597f74b8a",
+  "2cefd37743e5",
+  "967b5fd838a0",
+  "ac67aa83f0cf",
+  "c1006d9535ff",
+  "aabbd9191645",
+  "580515ce7906"
+ ],
+ "made_again": [
+  {
+   "recipient": "The Mining Industry Human Resources Council",
+   "agent": "auditor-2",
+   "case": "4b6e9ef490c3153bf369539c8a862ddd",
+   "before": {
+    "at": "2026-12-27T20:14:34.26626145Z",
+    "answer": "Not raised: The Mining Industry Human Resources Council",
+    "why": "The Student Work Placement program extended existing agreements to provide more work opportunities starting in the Summer 2025 academic semester. The end date moved from 2024-03-31 to 2027-03-31, and the yearly amount is 1.14 times the first one. Written by investigator, sealed by sealer.",
+    "steps": [
+     {
+      "check": "grew_by_amendment",
+      "kind": "query",
+      "leads": 1058,
+      "ms": 321.7,
+      "rows": 2,
+      "tool": "postgres"
+     },
+     {
+      "file": "fcb5a43bf0154aacfba271b472491ddc0fdc63239272baff5f9d949d8b281d1c",
+      "kind": "keep",
+      "ms": 0.8,
+      "tool": "artifact_put"
+     },
+     {
+      "asked": "Has grew by amendment been cleared for The Mining Industry Human Resources Council in Student Work Placement at Employment and Social Development Canada? agreement:esdc-edsc/18706226/bn:899571137",
+      "found": [
+       {
+        "memory": "ad3e66ef-df5e-4cf4-afc5-60faa9598301",
+        "quittance": "00cd85fab82e",
+        "score": 0.9806259230635855
+       }
+      ],
+      "kind": "search",
+      "ms": 664.6,
+      "tool": "knowledgebase_search"
+     },
+     {
+      "found": "The end date moved from 2024-03-31 to 2027-03-31, and the yearly amount is 1.14 times the first one.",
+      "held": true,
+      "kind": "test",
+      "ms": 0,
+      "quittance": "00cd85fab82e",
+      "tool": "postgres"
+     },
+     {
+      "found": false,
+      "kind": "withdrawn",
+      "ms": 587.4,
+      "quittance": "00cd85fab82e",
+      "tool": "knowledgebase_search"
+     },
+     {
+      "about": "whether the reason explains this lead",
+      "asked": "8b9c340c211ce5f56586",
+      "kept": true,
+      "kind": "think",
+      "model_ms": 28337,
+      "ms": 0.1,
+      "quittance": "00cd85fab82e",
+      "read": 340,
+      "said": {
+       "explains_this_lead": true,
+       "what_the_records_show": "The reason and evidence describe a broad program-wide extension for all 26 agreements under the Student Work Placement program. This aligns with the lead's description of an agreement within that specific program.",
+       "why": "The evidence confirms a systemic extension of the program's agreements to support work opportunities starting in Summer 2025."
+      },
+      "tool": "model",
+      "wrote": 93
+     }
+    ]
+   },
+   "after": {
+    "at": "2026-12-27T20:18:55.579465325Z",
+    "answer": "Raised: The Mining Industry Human Resources Council",
+    "why": "Nothing sealed in shared memory explains it.",
+    "steps": [
+     {
+      "kind": "reopen",
+      "ms": 0,
+      "rows": 2,
+      "tool": "artifact_get"
+     },
+     {
+      "file": "fcb5a43bf0154aacfba271b472491ddc0fdc63239272baff5f9d949d8b281d1c",
+      "kind": "keep",
+      "ms": 1,
+      "tool": "artifact_put"
+     },
+     {
+      "asked": "Has grew by amendment been cleared for The Mining Industry Human Resources Council in Student Work Placement at Employment and Social Development Canada? agreement:esdc-edsc/18706226/bn:899571137",
+      "found": [
+       {
+        "memory": "ad3e66ef-df5e-4cf4-afc5-60faa9598301",
+        "quittance": "00cd85fab82e",
+        "score": 0.9762122324380642
+       }
+      ],
+      "kind": "search",
+      "ms": 245.5,
+      "tool": "knowledgebase_search"
+     },
+     {
+      "found": "The end date moved from 2024-03-31 to 2027-03-31, and the yearly amount is 1.14 times the first one.",
+      "held": true,
+      "kind": "test",
+      "ms": 0,
+      "quittance": "00cd85fab82e",
+      "tool": "postgres"
+     },
+     {
+      "found": true,
+      "kind": "withdrawn",
+      "ms": 226.8,
+      "quittance": "00cd85fab82e",
+      "tool": "knowledgebase_search"
+     }
+    ]
+   }
+  },
+  {
+   "recipient": "Cultural Human Resources Council",
+   "agent": "auditor-2",
+   "case": "e52076e9ffde36a0c2514a2092b87702",
+   "before": {
+    "at": "2026-12-27T20:14:08.077788431Z",
+    "answer": "Not raised: Cultural Human Resources Council",
+    "why": "The Student Work Placement program extended existing agreements to provide more work opportunities starting in the Summer 2025 academic semester. The end date moved from 2022-03-31 to 2027-03-31, and the yearly amount is 1.34 times the first one. Written by investigator, sealed by sealer.",
+    "steps": [
+     {
+      "check": "grew_by_amendment",
+      "kind": "query",
+      "leads": 1058,
+      "ms": 321.7,
+      "rows": 2,
+      "tool": "postgres"
+     },
+     {
+      "file": "9b39e08cdbfed039c88c7d25bb66bfbf374c2e485cb9686a5cd1c68560cef4ae",
+      "kind": "keep",
+      "ms": 1,
+      "tool": "artifact_put"
+     },
+     {
+      "asked": "Has grew by amendment been cleared for Cultural Human Resources Council in Student Work Placement at Employment and Social Development Canada? agreement:esdc-edsc/17569393/bn:140304346",
+      "found": [
+       {
+        "memory": "ad3e66ef-df5e-4cf4-afc5-60faa9598301",
+        "quittance": "00cd85fab82e",
+        "score": 0.9919727870909135
+       }
+      ],
+      "kind": "search",
+      "ms": 738,
+      "tool": "knowledgebase_search"
+     },
+     {
+      "found": "The end date moved from 2022-03-31 to 2027-03-31, and the yearly amount is 1.34 times the first one.",
+      "held": true,
+      "kind": "test",
+      "ms": 0,
+      "quittance": "00cd85fab82e",
+      "tool": "postgres"
+     },
+     {
+      "found": false,
+      "kind": "withdrawn",
+      "ms": 539.8,
+      "quittance": "00cd85fab82e",
+      "tool": "knowledgebase_search"
+     },
+     {
+      "about": "whether the reason explains this lead",
+      "asked": "a9c31d5ffe87bd27e53f",
+      "kept": true,
+      "kind": "think",
+      "model_ms": 56510,
+      "ms": 0.1,
+      "quittance": "00cd85fab82e",
+      "read": 341,
+      "said": {
+       "explains_this_lead": true,
+       "what_the_records_show": "The reason and evidence describe a broad program-wide extension for all 26 agreements within the Student Work Placement program. This aligns with the lead regarding the Cultural Human Resources Council's agreement within that specific program.",
+       "why": "The evidence confirms a systemic extension for all program agreements to support Summer 2025 opportunities, which directly covers the recipient's specific amendment."
+      },
+      "tool": "model",
+      "wrote": 101
+     }
+    ]
+   },
+   "after": {
+    "at": "2026-12-27T20:18:56.14703398Z",
+    "answer": "Raised: Cultural Human Resources Council",
+    "why": "Nothing sealed in shared memory explains it.",
+    "steps": [
+     {
+      "kind": "reopen",
+      "ms": 0,
+      "rows": 2,
+      "tool": "artifact_get"
+     },
+     {
+      "file": "9b39e08cdbfed039c88c7d25bb66bfbf374c2e485cb9686a5cd1c68560cef4ae",
+      "kind": "keep",
+      "ms": 1,
+      "tool": "artifact_put"
+     },
+     {
+      "asked": "Has grew by amendment been cleared for Cultural Human Resources Council in Student Work Placement at Employment and Social Development Canada? agreement:esdc-edsc/17569393/bn:140304346",
+      "found": [
+       {
+        "memory": "ad3e66ef-df5e-4cf4-afc5-60faa9598301",
+        "quittance": "00cd85fab82e",
+        "score": 0.991744135231378
+       }
+      ],
+      "kind": "search",
+      "ms": 243.6,
+      "tool": "knowledgebase_search"
+     },
+     {
+      "found": "The end date moved from 2022-03-31 to 2027-03-31, and the yearly amount is 1.34 times the first one.",
+      "held": true,
+      "kind": "test",
+      "ms": 0,
+      "quittance": "00cd85fab82e",
+      "tool": "postgres"
+     },
+     {
+      "found": true,
+      "kind": "withdrawn",
+      "ms": 235.2,
+      "quittance": "00cd85fab82e",
+      "tool": "knowledgebase_search"
+     }
+    ]
+   }
+  },
+  {
+   "recipient": "Canadian Tourism Human Resource Council",
+   "agent": "auditor-2",
+   "case": "97baeb6d7b9217bb74af5961e528daf3",
+   "before": {
+    "at": "2026-12-27T20:13:21.316363459Z",
+    "answer": "Not raised: Canadian Tourism Human Resource Council",
+    "why": "The Student Work Placement program extended existing agreements to provide more work opportunities starting in the Summer 2025 academic semester. The end date moved from 2022-03-31 to 2027-03-31, and the yearly amount is 1.28 times the first one. Written by investigator, sealed by sealer.",
+    "steps": [
+     {
+      "check": "grew_by_amendment",
+      "kind": "query",
+      "leads": 1058,
+      "ms": 321.7,
+      "rows": 2,
+      "tool": "postgres"
+     },
+     {
+      "file": "b5d33759d58ccd1f3dbd9c316f7d1427c327148b18a5abbc50bd1e5920cc9bc7",
+      "kind": "keep",
+      "ms": 1,
+      "tool": "artifact_put"
+     },
+     {
+      "asked": "Has grew by amendment been cleared for Canadian Tourism Human Resource Council in Student Work Placement at Employment and Social Development Canada? agreement:esdc-edsc/17533365/bn:138656137",
+      "found": [
+       {
+        "memory": "ad3e66ef-df5e-4cf4-afc5-60faa9598301",
+        "quittance": "00cd85fab82e",
+        "score": 0.9937236679324387
+       }
+      ],
+      "kind": "search",
+      "ms": 609.8,
+      "tool": "knowledgebase_search"
+     },
+     {
+      "found": "The end date moved from 2022-03-31 to 2027-03-31, and the yearly amount is 1.28 times the first one.",
+      "held": true,
+      "kind": "test",
+      "ms": 0,
+      "quittance": "00cd85fab82e",
+      "tool": "postgres"
+     },
+     {
+      "found": false,
+      "kind": "withdrawn",
+      "ms": 488.2,
+      "quittance": "00cd85fab82e",
+      "tool": "knowledgebase_search"
+     },
+     {
+      "about": "whether the reason explains this lead",
+      "asked": "47f5fc77b9f963563fbc",
+      "kept": true,
+      "kind": "think",
+      "model_ms": 27922,
+      "ms": 0.1,
+      "quittance": "00cd85fab82e",
+      "read": 342,
+      "said": {
+       "explains_this_lead": true,
+       "what_the_records_show": "The reason and evidence describe a broad program-wide extension for all 26 agreements under the Student Work Placement program. This aligns with the lead, as the recipient's agreement is part of that specific program.",
+       "why": "The evidence confirms a systemic extension for all agreements in the program to support Summer 2025 opportunities, which covers the specific amendment noted in the lead."
+      },
+      "tool": "model",
+      "wrote": 103
+     }
+    ]
+   },
+   "after": {
+    "at": "2026-12-27T20:18:56.764161413Z",
+    "answer": "Raised: Canadian Tourism Human Resource Council",
+    "why": "Nothing sealed in shared memory explains it.",
+    "steps": [
+     {
+      "kind": "reopen",
+      "ms": 0,
+      "rows": 2,
+      "tool": "artifact_get"
+     },
+     {
+      "file": "b5d33759d58ccd1f3dbd9c316f7d1427c327148b18a5abbc50bd1e5920cc9bc7",
+      "kind": "keep",
+      "ms": 0.8,
+      "tool": "artifact_put"
+     },
+     {
+      "asked": "Has grew by amendment been cleared for Canadian Tourism Human Resource Council in Student Work Placement at Employment and Social Development Canada? agreement:esdc-edsc/17533365/bn:138656137",
+      "found": [
+       {
+        "memory": "ad3e66ef-df5e-4cf4-afc5-60faa9598301",
+        "quittance": "00cd85fab82e",
+        "score": 0.9929668677474565
+       }
+      ],
+      "kind": "search",
+      "ms": 257,
+      "tool": "knowledgebase_search"
+     },
+     {
+      "found": "The end date moved from 2022-03-31 to 2027-03-31, and the yearly amount is 1.28 times the first one.",
+      "held": true,
+      "kind": "test",
+      "ms": 0,
+      "quittance": "00cd85fab82e",
+      "tool": "postgres"
+     },
+     {
+      "found": true,
+      "kind": "withdrawn",
+      "ms": 240.9,
+      "quittance": "00cd85fab82e",
+      "tool": "knowledgebase_search"
+     }
+    ]
+   }
+  },
+  {
+   "recipient": "Food Processing Skills Canada",
+   "agent": "auditor-2",
+   "case": "eb61d194d1bff8c33c5431ff53cbb67a",
+   "before": {
+    "at": "2026-12-27T20:13:20.211001325Z",
+    "answer": "Not raised: Food Processing Skills Canada",
+    "why": "The Student Work Placement program extended existing agreements to provide more work opportunities starting in the Summer 2025 academic semester. The end date moved from 2022-03-31 to 2027-03-31, and the yearly amount is 1.07 times the first one. Written by investigator, sealed by sealer.",
+    "steps": [
+     {
+      "check": "grew_by_amendment",
+      "kind": "query",
+      "leads": 1058,
+      "ms": 321.7,
+      "rows": 2,
+      "tool": "postgres"
+     },
+     {
+      "file": "0f7f194ae4479eb3a8acaea31d6c02184f8209b753e6057b5038221e64de7673",
+      "kind": "keep",
+      "ms": 10,
+      "tool": "artifact_put"
+     },
+     {
+      "asked": "Has grew by amendment been cleared for Food Processing Skills Canada in Student Work Placement at Employment and Social Development Canada? agreement:esdc-edsc/17533324/bn:825357627",
+      "found": [
+       {
+        "memory": "ad3e66ef-df5e-4cf4-afc5-60faa9598301",
+        "quittance": "00cd85fab82e",
+        "score": 0.9877941959715771
+       }
+      ],
+      "kind": "search",
+      "ms": 591.9,
+      "tool": "knowledgebase_search"
+     },
+     {
+      "found": "The end date moved from 2022-03-31 to 2027-03-31, and the yearly amount is 1.07 times the first one.",
+      "held": true,
+      "kind": "test",
+      "ms": 0,
+      "quittance": "00cd85fab82e",
+      "tool": "postgres"
+     },
+     {
+      "found": false,
+      "kind": "withdrawn",
+      "ms": 471.5,
+      "quittance": "00cd85fab82e",
+      "tool": "knowledgebase_search"
+     },
+     {
+      "about": "whether the reason explains this lead",
+      "asked": "c32a413a64fb680111b3",
+      "kept": true,
+      "kind": "think",
+      "model_ms": 26269,
+      "ms": 0.1,
+      "quittance": "00cd85fab82e",
+      "read": 344,
+      "said": {
+       "explains_this_lead": true,
+       "what_the_records_show": "The reason and evidence describe a broad program-wide extension for all 26 agreements under the Student Work Placement program. This aligns with the lead, as the recipient's agreement is part of that specific program.",
+       "why": "The evidence confirms a systematic extension of all agreements in this program to support Summer 2025 opportunities, which directly covers the recipient's amendment."
+      },
+      "tool": "model",
+      "wrote": 102
+     }
+    ]
+   },
+   "after": {
+    "at": "2026-12-27T20:18:57.299519472Z",
+    "answer": "Raised: Food Processing Skills Canada",
+    "why": "Nothing sealed in shared memory explains it.",
+    "steps": [
+     {
+      "kind": "reopen",
+      "ms": 0,
+      "rows": 2,
+      "tool": "artifact_get"
+     },
+     {
+      "file": "0f7f194ae4479eb3a8acaea31d6c02184f8209b753e6057b5038221e64de7673",
+      "kind": "keep",
+      "ms": 3.7,
+      "tool": "artifact_put"
+     },
+     {
+      "asked": "Has grew by amendment been cleared for Food Processing Skills Canada in Student Work Placement at Employment and Social Development Canada? agreement:esdc-edsc/17533324/bn:825357627",
+      "found": [
+       {
+        "memory": "ad3e66ef-df5e-4cf4-afc5-60faa9598301",
+        "quittance": "00cd85fab82e",
+        "score": 0.9870509499180146
+       }
+      ],
+      "kind": "search",
+      "ms": 274.3,
+      "tool": "knowledgebase_search"
+     },
+     {
+      "found": "The end date moved from 2022-03-31 to 2027-03-31, and the yearly amount is 1.07 times the first one.",
+      "held": true,
+      "kind": "test",
+      "ms": 0,
+      "quittance": "00cd85fab82e",
+      "tool": "postgres"
+     },
+     {
+      "found": true,
+      "kind": "withdrawn",
+      "ms": 243.8,
+      "quittance": "00cd85fab82e",
+      "tool": "knowledgebase_search"
+     }
+    ]
+   }
+  },
+  {
+   "recipient": "Electricity Human Resources Canada",
+   "agent": "auditor-2",
+   "case": "a0871c218cf626c3f822fd4697e7691c",
+   "before": {
+    "at": "2026-12-27T20:13:11.953504249Z",
+    "answer": "Not raised: Electricity Human Resources Canada",
+    "why": "The Student Work Placement program extended existing agreements to provide more work opportunities starting in the Summer 2025 academic semester. The end date moved from 2022-03-31 to 2027-03-31, and the yearly amount is 1.11 times the first one. Written by investigator, sealed by sealer.",
+    "steps": [
+     {
+      "check": "grew_by_amendment",
+      "kind": "query",
+      "leads": 1058,
+      "ms": 321.7,
+      "rows": 2,
+      "tool": "postgres"
+     },
+     {
+      "file": "ddddb6fc3194a6347b7a2cd8f91e4655ba287a222aeb0eb2ca109ea89cfd1971",
+      "kind": "keep",
+      "ms": 6.6,
+      "tool": "artifact_put"
+     },
+     {
+      "asked": "Has grew by amendment been cleared for Electricity Human Resources Canada in Student Work Placement at Employment and Social Development Canada? agreement:esdc-edsc/16588592/bn:818814279",
+      "found": [
+       {
+        "memory": "ad3e66ef-df5e-4cf4-afc5-60faa9598301",
+        "quittance": "00cd85fab82e",
+        "score": 0.9908826201879668
+       }
+      ],
+      "kind": "search",
+      "ms": 594.4,
+      "tool": "knowledgebase_search"
+     },
+     {
+      "found": "The end date moved from 2022-03-31 to 2027-03-31, and the yearly amount is 1.11 times the first one.",
+      "held": true,
+      "kind": "test",
+      "ms": 0,
+      "quittance": "00cd85fab82e",
+      "tool": "postgres"
+     },
+     {
+      "found": false,
+      "kind": "withdrawn",
+      "ms": 457.5,
+      "quittance": "00cd85fab82e",
+      "tool": "knowledgebase_search"
+     },
+     {
+      "about": "whether the reason explains this lead",
+      "asked": "f3ca9c2e0fc1548d32ff",
+      "kept": true,
+      "kind": "think",
+      "model_ms": 25496,
+      "ms": 0.1,
+      "quittance": "00cd85fab82e",
+      "read": 336,
+      "said": {
+       "explains_this_lead": true,
+       "what_the_records_show": "The reason and evidence describe a broad program-wide extension for all 26 agreements under the Student Work Placement program. This matches the lead, which concerns an agreement within that specific program.",
+       "why": "The evidence confirms a systemic extension of all program agreements to support Summer 2025 opportunities, which directly covers the recipient's specific amendment."
+      },
+      "tool": "model",
+      "wrote": 96
+     }
+    ]
+   },
+   "after": {
+    "at": "2026-12-27T20:18:57.841359012Z",
+    "answer": "Raised: Electricity Human Resources Canada",
+    "why": "Nothing sealed in shared memory explains it.",
+    "steps": [
+     {
+      "kind": "reopen",
+      "ms": 0,
+      "rows": 2,
+      "tool": "artifact_get"
+     },
+     {
+      "file": "ddddb6fc3194a6347b7a2cd8f91e4655ba287a222aeb0eb2ca109ea89cfd1971",
+      "kind": "keep",
+      "ms": 0.9,
+      "tool": "artifact_put"
+     },
+     {
+      "asked": "Has grew by amendment been cleared for Electricity Human Resources Canada in Student Work Placement at Employment and Social Development Canada? agreement:esdc-edsc/16588592/bn:818814279",
+      "found": [
+       {
+        "memory": "ad3e66ef-df5e-4cf4-afc5-60faa9598301",
+        "quittance": "00cd85fab82e",
+        "score": 0.9915318537741722
+       }
+      ],
+      "kind": "search",
+      "ms": 265.1,
+      "tool": "knowledgebase_search"
+     },
+     {
+      "found": "The end date moved from 2022-03-31 to 2027-03-31, and the yearly amount is 1.11 times the first one.",
+      "held": true,
+      "kind": "test",
+      "ms": 0,
+      "quittance": "00cd85fab82e",
+      "tool": "postgres"
+     },
+     {
+      "found": true,
+      "kind": "withdrawn",
+      "ms": 235.4,
+      "quittance": "00cd85fab82e",
+      "tool": "knowledgebase_search"
+     }
+    ]
+   }
+  },
+  {
+   "recipient": "The Ontario Chamber of Commerce",
+   "agent": "auditor-2",
+   "case": "04a8fc0c74afaeaa2a68e924ce39a1e8",
+   "before": {
+    "at": "2026-12-27T20:12:37.609806607Z",
+    "answer": "Not raised: The Ontario Chamber of Commerce",
+    "why": "The Student Work Placement program extended existing agreements to provide more work opportunities starting in the Summer 2025 academic semester. The end date moved from 2022-03-31 to 2027-03-31, and the yearly amount is 0.88 times the first one. Written by investigator, sealed by sealer.",
+    "steps": [
+     {
+      "check": "grew_by_amendment",
+      "kind": "query",
+      "leads": 1058,
+      "ms": 321.7,
+      "rows": 2,
+      "tool": "postgres"
+     },
+     {
+      "file": "fb3f28da739975ca778ee58384ea90244c30995dd2b250347c8f13c0ce4da6bc",
+      "kind": "keep",
+      "ms": 2.5,
+      "tool": "artifact_put"
+     },
+     {
+      "asked": "Has grew by amendment been cleared for The Ontario Chamber of Commerce in Student Work Placement at Employment and Social Development Canada? agreement:esdc-edsc/16698664/bn:107801144",
+      "found": [
+       {
+        "memory": "ad3e66ef-df5e-4cf4-afc5-60faa9598301",
+        "quittance": "00cd85fab82e",
+        "score": 0.9929309654741485
+       }
+      ],
+      "kind": "search",
+      "ms": 517.9,
+      "tool": "knowledgebase_search"
+     },
+     {
+      "found": "The end date moved from 2022-03-31 to 2027-03-31, and the yearly amount is 0.88 times the first one.",
+      "held": true,
+      "kind": "test",
+      "ms": 0,
+      "quittance": "00cd85fab82e",
+      "tool": "postgres"
+     },
+     {
+      "found": false,
+      "kind": "withdrawn",
+      "ms": 555.8,
+      "quittance": "00cd85fab82e",
+      "tool": "knowledgebase_search"
+     },
+     {
+      "about": "whether the reason explains this lead",
+      "asked": "a9a9766a307de170eea8",
+      "kept": true,
+      "kind": "think",
+      "model_ms": 23910,
+      "ms": 0.1,
+      "quittance": "00cd85fab82e",
+      "read": 340,
+      "said": {
+       "explains_this_lead": true,
+       "what_the_records_show": "The reason and evidence describe a broad program-wide extension for all 26 agreements under the Student Work Placement program. This aligns with the lead's description of an agreement within that specific program.",
+       "why": "The evidence confirms a systematic extension of all agreements in the program to support Summer 2025 opportunities, which covers the specific amendment noted in the lead."
+      },
+      "tool": "model",
+      "wrote": 100
+     }
+    ]
+   },
+   "after": {
+    "at": "2026-12-27T20:18:58.444479324Z",
+    "answer": "Raised: The Ontario Chamber of Commerce",
+    "why": "Nothing sealed in shared memory explains it.",
+    "steps": [
+     {
+      "kind": "reopen",
+      "ms": 0,
+      "rows": 2,
+      "tool": "artifact_get"
+     },
+     {
+      "file": "fb3f28da739975ca778ee58384ea90244c30995dd2b250347c8f13c0ce4da6bc",
+      "kind": "keep",
+      "ms": 1.6,
+      "tool": "artifact_put"
+     },
+     {
+      "asked": "Has grew by amendment been cleared for The Ontario Chamber of Commerce in Student Work Placement at Employment and Social Development Canada? agreement:esdc-edsc/16698664/bn:107801144",
+      "found": [
+       {
+        "memory": "ad3e66ef-df5e-4cf4-afc5-60faa9598301",
+        "quittance": "00cd85fab82e",
+        "score": 0.993230297146665
+       }
+      ],
+      "kind": "search",
+      "ms": 263.5,
+      "tool": "knowledgebase_search"
+     },
+     {
+      "found": "The end date moved from 2022-03-31 to 2027-03-31, and the yearly amount is 0.88 times the first one.",
+      "held": true,
+      "kind": "test",
+      "ms": 0,
+      "quittance": "00cd85fab82e",
+      "tool": "postgres"
+     },
+     {
+      "found": true,
+      "kind": "withdrawn",
+      "ms": 239.6,
+      "quittance": "00cd85fab82e",
+      "tool": "knowledgebase_search"
+     }
+    ]
+   }
+  },
+  {
+   "recipient": "Environmental Careers Organization of Canada",
+   "agent": "auditor-2",
+   "case": "ee8c2f8908dbb82ee19f6a86e4ea0d68",
+   "before": {
+    "at": "2026-12-27T20:12:15.995873609Z",
+    "answer": "Not raised: Environmental Careers Organization of Canada",
+    "why": "The Student Work Placement program extended existing agreements to provide more work opportunities starting in the Summer 2025 academic semester. The end date moved from 2022-03-31 to 2027-03-31, and the yearly amount is 1.1 times the first one. Written by investigator, sealed by sealer.",
+    "steps": [
+     {
+      "check": "grew_by_amendment",
+      "kind": "query",
+      "leads": 1058,
+      "ms": 321.7,
+      "rows": 2,
+      "tool": "postgres"
+     },
+     {
+      "file": "4c5c92e873af67318561560c61c65b997a0cab87388a9731d455f7dfeba2cde2",
+      "kind": "keep",
+      "ms": 1.1,
+      "tool": "artifact_put"
+     },
+     {
+      "asked": "Has grew by amendment been cleared for Environmental Careers Organization of Canada in Student Work Placement at Employment and Social Development Canada? agreement:esdc-edsc/16592636/bn:140454240",
+      "found": [
+       {
+        "memory": "ad3e66ef-df5e-4cf4-afc5-60faa9598301",
+        "quittance": "00cd85fab82e",
+        "score": 0.9910583738951005
+       },
+       {
+        "memory": "9b33a2c4-7fa2-492e-8e0d-fa1129410008",
+        "quittance": "faedd3929d54",
+        "score": 0.8882875271589173
+       }
+      ],
+      "kind": "search",
+      "ms": 557,
+      "tool": "knowledgebase_search"
+     },
+     {
+      "found": "The end date moved from 2022-03-31 to 2027-03-31, and the yearly amount is 1.1 times the first one.",
+      "held": true,
+      "kind": "test",
+      "ms": 0,
+      "quittance": "00cd85fab82e",
+      "tool": "postgres"
+     },
+     {
+      "found": false,
+      "kind": "withdrawn",
+      "ms": 538.7,
+      "quittance": "00cd85fab82e",
+      "tool": "knowledgebase_search"
+     },
+     {
+      "about": "whether the reason explains this lead",
+      "asked": "5c11aea7fbe78045e503",
+      "kept": true,
+      "kind": "think",
+      "model_ms": 21310,
+      "ms": 0.1,
+      "quittance": "00cd85fab82e",
+      "read": 340,
+      "said": {
+       "explains_this_lead": true,
+       "what_the_records_show": "The reason and evidence describe a program-wide extension for all 26 agreements to support 40,000 opportunities starting in Summer 2025.",
+       "why": "The lead is an agreement within the specific 'Student Work Placement' program, which matches the scope of the shared reason."
+      },
+      "tool": "model",
+      "wrote": 87
+     }
+    ]
+   },
+   "after": {
+    "at": "2026-12-27T20:18:59.062867135Z",
+    "answer": "Raised: Environmental Careers Organization of Canada",
+    "why": "Nothing sealed in shared memory explains it.",
+    "steps": [
+     {
+      "kind": "reopen",
+      "ms": 0,
+      "rows": 2,
+      "tool": "artifact_get"
+     },
+     {
+      "file": "4c5c92e873af67318561560c61c65b997a0cab87388a9731d455f7dfeba2cde2",
+      "kind": "keep",
+      "ms": 1,
+      "tool": "artifact_put"
+     },
+     {
+      "asked": "Has grew by amendment been cleared for Environmental Careers Organization of Canada in Student Work Placement at Employment and Social Development Canada? agreement:esdc-edsc/16592636/bn:140454240",
+      "found": [
+       {
+        "memory": "ad3e66ef-df5e-4cf4-afc5-60faa9598301",
+        "quittance": "00cd85fab82e",
+        "score": 0.9919453114042411
+       },
+       {
+        "memory": "9b33a2c4-7fa2-492e-8e0d-fa1129410008",
+        "quittance": "faedd3929d54",
+        "score": 0.882515575511143
+       }
+      ],
+      "kind": "search",
+      "ms": 293.6,
+      "tool": "knowledgebase_search"
+     },
+     {
+      "found": "The end date moved from 2022-03-31 to 2027-03-31, and the yearly amount is 1.1 times the first one.",
+      "held": true,
+      "kind": "test",
+      "ms": 0,
+      "quittance": "00cd85fab82e",
+      "tool": "postgres"
+     },
+     {
+      "found": true,
+      "kind": "withdrawn",
+      "ms": 246.6,
+      "quittance": "00cd85fab82e",
+      "tool": "knowledgebase_search"
+     },
+     {
+      "found": "It was given for a different check.",
+      "held": false,
+      "kind": "test",
+      "ms": 0,
+      "quittance": "faedd3929d54",
+      "tool": "postgres"
+     }
+    ]
+   }
+  },
+  {
+   "recipient": "Information and Communications Technology Council (ICTC) of Canada Inc.",
+   "agent": "auditor-2",
+   "case": "21cbf56de60bb2d3aeef13ad1ae65063",
+   "before": {
+    "at": "2026-12-27T20:11:58.724852235Z",
+    "answer": "Not raised: Information and Communications Technology Council (ICTC) of Canada Inc.",
+    "why": "The Student Work Placement program extended existing agreements to provide more work opportunities starting in the Summer 2025 academic semester. The end date moved from 2022-03-31 to 2027-03-31, and the yearly amount is 1.1 times the first one. Written by investigator, sealed by sealer.",
+    "steps": [
+     {
+      "check": "grew_by_amendment",
+      "kind": "query",
+      "leads": 1058,
+      "ms": 321.7,
+      "rows": 2,
+      "tool": "postgres"
+     },
+     {
+      "file": "359635b529e479afba16b9116978e110010eed8af5f358e73d3558771759b0be",
+      "kind": "keep",
+      "ms": 1.2,
+      "tool": "artifact_put"
+     },
+     {
+      "asked": "Has grew by amendment been cleared for Information and Communications Technology Council (ICTC) of Canada Inc. in Student Work Placement at Employment and Social Development Canada? agreement:esdc-edsc/16590390/bn:135780112",
+      "found": [
+       {
+        "memory": "ad3e66ef-df5e-4cf4-afc5-60faa9598301",
+        "quittance": "00cd85fab82e",
+        "score": 0.9828310975573434
+       }
+      ],
+      "kind": "search",
+      "ms": 560.9,
+      "tool": "knowledgebase_search"
+     },
+     {
+      "found": "The end date moved from 2022-03-31 to 2027-03-31, and the yearly amount is 1.1 times the first one.",
+      "held": true,
+      "kind": "test",
+      "ms": 0,
+      "quittance": "00cd85fab82e",
+      "tool": "postgres"
+     },
+     {
+      "found": false,
+      "kind": "withdrawn",
+      "ms": 456.4,
+      "quittance": "00cd85fab82e",
+      "tool": "knowledgebase_search"
+     },
+     {
+      "about": "whether the reason explains this lead",
+      "asked": "a1f540b0b96129d9a68b",
+      "kept": true,
+      "kind": "think",
+      "model_ms": 24486,
+      "ms": 0.1,
+      "quittance": "00cd85fab82e",
+      "read": 350,
+      "said": {
+       "explains_this_lead": true,
+       "what_the_records_show": "The reason and evidence describe a broad program-wide extension for all 26 agreements under the Student Work Placement program. This aligns with the lead, which concerns an agreement within that specific program.",
+       "why": "The evidence confirms a systemic extension of the program's agreements to support work opportunities starting in Summer 2025."
+      },
+      "tool": "model",
+      "wrote": 92
+     }
+    ]
+   },
+   "after": {
+    "at": "2026-12-27T20:18:59.624236125Z",
+    "answer": "Raised: Information and Communications Technology Council (ICTC) of Canada Inc.",
+    "why": "Nothing sealed in shared memory explains it.",
+    "steps": [
+     {
+      "kind": "reopen",
+      "ms": 0,
+      "rows": 2,
+      "tool": "artifact_get"
+     },
+     {
+      "file": "359635b529e479afba16b9116978e110010eed8af5f358e73d3558771759b0be",
+      "kind": "keep",
+      "ms": 1.1,
+      "tool": "artifact_put"
+     },
+     {
+      "asked": "Has grew by amendment been cleared for Information and Communications Technology Council (ICTC) of Canada Inc. in Student Work Placement at Employment and Social Development Canada? agreement:esdc-edsc/16590390/bn:135780112",
+      "found": [
+       {
+        "memory": "ad3e66ef-df5e-4cf4-afc5-60faa9598301",
+        "quittance": "00cd85fab82e",
+        "score": 0.9841145241185226
+       }
+      ],
+      "kind": "search",
+      "ms": 263.7,
+      "tool": "knowledgebase_search"
+     },
+     {
+      "found": "The end date moved from 2022-03-31 to 2027-03-31, and the yearly amount is 1.1 times the first one.",
+      "held": true,
+      "kind": "test",
+      "ms": 0,
+      "quittance": "00cd85fab82e",
+      "tool": "postgres"
+     },
+     {
+      "found": true,
+      "kind": "withdrawn",
+      "ms": 226.2,
+      "quittance": "00cd85fab82e",
+      "tool": "knowledgebase_search"
+     }
+    ]
+   }
+  },
+  {
+   "recipient": "Technation Canada",
+   "agent": "auditor-2",
+   "case": "d179085cb401d59fb03bb8c40c7c7bbc",
+   "before": {
+    "at": "2026-12-27T20:11:53.871696127Z",
+    "answer": "Not raised: Technation Canada",
+    "why": "The Student Work Placement program extended existing agreements to provide more work opportunities starting in the Summer 2025 academic semester. The end date moved from 2022-03-31 to 2027-03-31, and the yearly amount is 1.15 times the first one. Written by investigator, sealed by sealer.",
+    "steps": [
+     {
+      "check": "grew_by_amendment",
+      "kind": "query",
+      "leads": 1058,
+      "ms": 321.7,
+      "rows": 2,
+      "tool": "postgres"
+     },
+     {
+      "file": "4063fa10b88980664dea1037be95b37a6ecbaa264653a45e2b9f052b44a129fb",
+      "kind": "keep",
+      "ms": 1.1,
+      "tool": "artifact_put"
+     },
+     {
+      "asked": "Has grew by amendment been cleared for Technation Canada in Student Work Placement at Employment and Social Development Canada? agreement:esdc-edsc/16623423/bn:107506693",
+      "found": [
+       {
+        "memory": "ad3e66ef-df5e-4cf4-afc5-60faa9598301",
+        "quittance": "00cd85fab82e",
+        "score": 0.9969169278182184
+       }
+      ],
+      "kind": "search",
+      "ms": 511.2,
+      "tool": "knowledgebase_search"
+     },
+     {
+      "found": "The end date moved from 2022-03-31 to 2027-03-31, and the yearly amount is 1.15 times the first one.",
+      "held": true,
+      "kind": "test",
+      "ms": 0,
+      "quittance": "00cd85fab82e",
+      "tool": "postgres"
+     },
+     {
+      "found": false,
+      "kind": "withdrawn",
+      "ms": 480,
+      "quittance": "00cd85fab82e",
+      "tool": "knowledgebase_search"
+     },
+     {
+      "about": "whether the reason explains this lead",
+      "asked": "0a024422f0915d777999",
+      "kept": true,
+      "kind": "think",
+      "model_ms": 30090,
+      "ms": 0.1,
+      "quittance": "00cd85fab82e",
+      "read": 334,
+      "said": {
+       "explains_this_lead": true,
+       "what_the_records_show": "The reason and evidence describe a broad program-wide extension for all 26 agreements under the Student Work Placement program. This aligns with the lead, which concerns an agreement within that specific program.",
+       "why": "The evidence confirms the program-wide extension to Summer 2025, which directly explains the amendment for the Technation Canada agreement."
+      },
+      "tool": "model",
+      "wrote": 95
+     }
+    ]
+   },
+   "after": {
+    "at": "2026-12-27T20:19:00.14293498Z",
+    "answer": "Raised: Technation Canada",
+    "why": "Nothing sealed in shared memory explains it.",
+    "steps": [
+     {
+      "kind": "reopen",
+      "ms": 0,
+      "rows": 2,
+      "tool": "artifact_get"
+     },
+     {
+      "file": "4063fa10b88980664dea1037be95b37a6ecbaa264653a45e2b9f052b44a129fb",
+      "kind": "keep",
+      "ms": 1.4,
+      "tool": "artifact_put"
+     },
+     {
+      "asked": "Has grew by amendment been cleared for Technation Canada in Student Work Placement at Employment and Social Development Canada? agreement:esdc-edsc/16623423/bn:107506693",
+      "found": [
+       {
+        "memory": "ad3e66ef-df5e-4cf4-afc5-60faa9598301",
+        "quittance": "00cd85fab82e",
+        "score": 0.9968209498283084
+       }
+      ],
+      "kind": "search",
+      "ms": 254.6,
+      "tool": "knowledgebase_search"
+     },
+     {
+      "found": "The end date moved from 2022-03-31 to 2027-03-31, and the yearly amount is 1.15 times the first one.",
+      "held": true,
+      "kind": "test",
+      "ms": 0,
+      "quittance": "00cd85fab82e",
+      "tool": "postgres"
+     },
+     {
+      "found": true,
+      "kind": "withdrawn",
+      "ms": 237.9,
+      "quittance": "00cd85fab82e",
+      "tool": "knowledgebase_search"
+     }
+    ]
+   }
+  }
  ]
 }

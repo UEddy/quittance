@@ -2,7 +2,7 @@ import pytest
 from conftest import row
 
 from quittance import checks
-from quittance.agents import Auditor, Reviewer
+from quittance.agents import Auditor, Sealer
 from quittance.reasons import Quittance, read
 from quittance.memory import NoSharedMemory
 
@@ -19,9 +19,9 @@ def quiet():
 
 def clear(meko, decision, **kw):
     c = Quittance(**dict(check=decision.lead.check, reason="explained_once", because="It is documented.",
-                         decided_by="test reviewer", evidence=("a source",), subject=decision.lead.subject) | kw)
-    reviewer = Reviewer("reviewer", meko)
-    return reviewer, reviewer.propose(decision, c), c
+                         decided_by="investigator", evidence=("a source",), subject=decision.lead.subject) | kw).sealed("sealer")
+    sealer = Sealer("sealer", meko)
+    return sealer, sealer.propose(decision.case, c), c
 
 
 def test_amended_totals_are_not_summed(db, fill):
@@ -157,12 +157,12 @@ def test_second_agent_does_not_raise_what_was_cleared(db, fill, meko):
     fill(*grown())
     (first,) = Auditor("auditor-1", db, meko).look("grew_by_amendment")
     assert first.raised
-    reviewer, memory_id, c = clear(meko, first)
+    sealer, memory_id, c = clear(meko, first)
 
     (before,) = Auditor("auditor-2", db, meko).look("grew_by_amendment")
     assert before.raised, "a reason nobody approved must not clear anything"
 
-    reviewer.approve(first, memory_id)
+    meko.approve(first.case, "sealer", memory_id)
     (after,) = Auditor("auditor-2", db, meko).look("grew_by_amendment")
     assert not after.raised and after.quittance == c.id
     (alone,) = Auditor("auditor-2", db, NoSharedMemory()).look("grew_by_amendment")
@@ -172,9 +172,9 @@ def test_second_agent_does_not_raise_what_was_cleared(db, fill, meko):
 def test_program_reason_covers_the_program_and_nothing_else(db, fill, meko):
     fill(*grown("R1", "Acme"), *grown("R2", "Bolt"), *grown("R3", "Cog", program="Program B"))
     first = Auditor("auditor-1", db, meko).look("grew_by_amendment")[0]
-    reviewer, memory_id, _ = clear(meko, first, reason="program_design", program="Program A", subject=None,
+    sealer, memory_id, _ = clear(meko, first, reason="program_design", program="Program A", subject=None,
                                    max_yearly_times=1.5)
-    reviewer.approve(first, memory_id)
+    meko.approve(first.case, "sealer", memory_id)
     raised = [d.lead.facts["recipient"] for d in Auditor("auditor-2", db, meko).look("grew_by_amendment") if d.raised]
     assert raised == ["Cog"]
 
@@ -182,9 +182,9 @@ def test_program_reason_covers_the_program_and_nothing_else(db, fill, meko):
 def test_a_program_reason_covers_more_years_but_not_more_money_per_year(db, fill, meko):
     fill(*grown("R1", "Longer"), *grown("R2", "Richer", end="2020-12-31"), *grown("R3", "Undated", end="2019-01-01"))
     first = Auditor("auditor-1", db, meko).look("grew_by_amendment")[0]
-    reviewer, memory_id, _ = clear(meko, first, reason="program_design", program="Program A", subject=None,
+    sealer, memory_id, _ = clear(meko, first, reason="program_design", program="Program A", subject=None,
                                    max_yearly_times=1.5)
-    reviewer.approve(first, memory_id)
+    meko.approve(first.case, "sealer", memory_id)
     seen = {d.lead.facts["recipient"]: d for d in Auditor("auditor-2", db, meko).look("grew_by_amendment")}
     assert [n for n, d in seen.items() if not d.raised] == ["Longer"]
     assert "2020-12-31 to 2024-12-31" in seen["Longer"].why
@@ -194,17 +194,17 @@ def test_a_reason_covers_only_the_period_its_source_covers(db, fill, meko):
     fill(*grown())
     (first,) = Auditor("auditor-1", db, meko).look("grew_by_amendment")
     for span, raised in (({"started_from": "2025-01-01"}, True), ({"started_to": "2019-12-31"}, True), ({"started_from": "2020-01-01"}, False)):
-        reviewer, memory_id, _ = clear(meko, first, reason="program_design", program="Program A", subject=None,
+        sealer, memory_id, _ = clear(meko, first, reason="program_design", program="Program A", subject=None,
                                        max_yearly_times=1.5, **span)
-        reviewer.approve(first, memory_id)
+        meko.approve(first.case, "sealer", memory_id)
         assert Auditor("auditor-2", db, meko).look("grew_by_amendment")[0].raised == raised
 
 
 def test_a_cleared_lead_comes_back_when_the_money_grows_past_the_reason(db, fill, meko):
     fill(*grown())
     (first,) = Auditor("auditor-1", db, meko).look("grew_by_amendment")
-    reviewer, memory_id, _ = clear(meko, first, max_value=5_000_000)
-    reviewer.approve(first, memory_id)
+    sealer, memory_id, _ = clear(meko, first, max_value=5_000_000)
+    meko.approve(first.case, "sealer", memory_id)
     fill(row("R1", "Acme Inc.", "9000000", "2020-01-01", amendment=3))
     (later,) = Auditor("auditor-2", db, meko).look("grew_by_amendment")
     assert later.raised and "5,000,000" in later.why
@@ -213,29 +213,29 @@ def test_a_cleared_lead_comes_back_when_the_money_grows_past_the_reason(db, fill
 def test_a_rename_is_checked_against_the_records(db, fill, meko):
     fill(*quiet())
     (first,) = Auditor("auditor-1", db, meko).look("went_quiet")
-    reviewer, wrong, _ = clear(meko, first, reason="continues_as", continues_as="bn:999999999")
-    reviewer.approve(first, wrong)
+    sealer, wrong, _ = clear(meko, first, reason="continues_as", continues_as="bn:999999999")
+    meko.approve(first.case, "sealer", wrong)
     assert Auditor("auditor-2", db, meko).look("went_quiet")[0].raised
-    reviewer, right, _ = clear(meko, first, reason="continues_as", continues_as="bn:107572687")
-    reviewer.approve(first, right)
+    sealer, right, _ = clear(meko, first, reason="continues_as", continues_as="bn:107572687")
+    meko.approve(first.case, "sealer", right)
     assert not Auditor("auditor-2", db, meko).look("went_quiet")[0].raised
 
 
 def test_a_withdrawn_reason_stops_working(db, fill, meko):
     fill(*grown())
     (first,) = Auditor("auditor-1", db, meko).look("grew_by_amendment")
-    reviewer, memory_id, c = clear(meko, first)
-    reviewer.approve(first, memory_id)
-    reviewer.withdraw(first.case, c.id, "The source was about another company.")
+    sealer, memory_id, c = clear(meko, first)
+    meko.approve(first.case, "sealer", memory_id)
+    sealer.withdraw(first.case, c.id, "The source was about another company.")
     assert Auditor("auditor-2", db, meko).look("grew_by_amendment")[0].raised
 
 
 def test_a_withdrawal_counts_even_when_the_first_search_misses_it(db, fill, meko, monkeypatch):
     fill(*grown())
     (first,) = Auditor("auditor-1", db, meko).look("grew_by_amendment")
-    reviewer, memory_id, c = clear(meko, first)
-    reviewer.approve(first, memory_id)
-    reviewer.withdraw(first.case, c.id, "Wrong company.")
+    sealer, memory_id, c = clear(meko, first)
+    meko.approve(first.case, "sealer", memory_id)
+    sealer.withdraw(first.case, c.id, "Wrong company.")
     monkeypatch.setattr(meko, "approved", lambda case, agent, question: [
         t for t in meko.shared if t.text.startswith("Withdrawn") == question.startswith("Withdrawn")])
     (later,) = Auditor("auditor-2", db, meko).look("grew_by_amendment")
@@ -245,14 +245,14 @@ def test_a_withdrawal_counts_even_when_the_first_search_misses_it(db, fill, meko
 def test_a_successor_that_went_quiet_too_explains_nothing(db, fill, meko):
     fill(*quiet(), row("O1", "Oldname Holdings", "5", "2013-01-01", bn="119307098"))
     (first,) = Auditor("auditor-1", db, meko).look("went_quiet")
-    reviewer, memory_id, _ = clear(meko, first, reason="continues_as", continues_as="bn:119307098")
-    reviewer.approve(first, memory_id)
+    sealer, memory_id, _ = clear(meko, first, reason="continues_as", continues_as="bn:119307098")
+    meko.approve(first.case, "sealer", memory_id)
     assert Auditor("auditor-2", db, meko).look("went_quiet")[0].raised
 
 
 @pytest.mark.parametrize("rule, old, new", [
     ("drop_before_dash", "BP - Big Press", "Big Press"), ("was_cut_short", "Mission to the Moon", "Mission to the Moon and Back")])
-def test_one_reason_about_names_reaches_leads_the_reviewer_never_saw(db, fill, meko, rule, old, new):
+def test_one_reason_about_names_reaches_leads_nobody_investigated(db, fill, meko, rule, old, new):
     def three(ref, name, org="dept-a"):
         return [row(f"{ref}{y}", name, "3000000", f"{y}-01-01", org=org) for y in (2010, 2011, 2012)]
     fill(*three("A", old), *three("B", old.replace("Moon", "Sun").replace("Big", "Old")), *three("C", "XY - Gone Body Entirely"),
@@ -262,11 +262,21 @@ def test_one_reason_about_names_reaches_leads_the_reviewer_never_saw(db, fill, m
     seen = Auditor("auditor-1", db, meko).look("went_quiet")
     assert len(seen) == 4 and all(d.raised for d in seen)
     first = next(d for d in seen if d.lead.facts["recipient"] == old)
-    reviewer, memory_id, _ = clear(meko, first, reason="department_renamed", subject=None,
+    sealer, memory_id, _ = clear(meko, first, reason="department_renamed", subject=None,
                                    department="dept-a", name_rule=rule)
-    reviewer.approve(first, memory_id)
+    meko.approve(first.case, "sealer", memory_id)
     second = Auditor("auditor-2", db, meko).look("went_quiet")
     assert {d.lead.facts["recipient"] for d in second if not d.raised} == {old, old.replace("Moon", "Sun").replace("Big", "Old")}
+
+
+def test_a_short_name_that_could_be_two_bodies_explains_nothing(db, fill, meko):
+    fill(*[row(f"A{y}", "Mission to the Moon", "3000000", f"{y}-01-01", org="dept-a") for y in (2010, 2011, 2012)],
+         row("N1", "Mission to the Moon and Back", "5", "2024-01-01"), row("N2", "Mission to the Moon Under Water", "5", "2013-01-01"))
+    (first,) = Auditor("auditor-1", db, meko).look("went_quiet")
+    sealer, memory_id, _ = clear(meko, first, reason="department_renamed", subject=None, department="dept-a", name_rule="was_cut_short")
+    meko.approve(first.case, "sealer", memory_id)
+    (second,) = Auditor("auditor-2", db, meko).look("went_quiet")
+    assert second.raised
 
 
 def test_an_unknown_name_rule_is_refused():

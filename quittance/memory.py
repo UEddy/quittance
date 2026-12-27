@@ -106,6 +106,18 @@ class Meko:
                 for hit in reply["results"] if (hit.get("metadata_filters") or {}).get("source") == "memory"]
 
 
+    def passages(self, case: str, agent: str, question: str, limit: int = 20) -> list[dict]:
+        """What the library's documents say. Meko puts each document's name at the top of every passage it returns."""
+        reply = self.call("knowledgebase_search", conversation_id=case, agent_id=agent, query=question, limit=limit)
+        found = []
+        for hit in reply["results"]:
+            first, _, rest = hit["chunk_text"].partition("\n")
+            if first.startswith("Document: "):
+                found.append({"note": first.removeprefix("Document: ").strip(), "text": rest.removeprefix("Section: ").strip(),
+                              "score": hit.get("rerank_score")})
+        return found
+
+
 class NoSharedMemory:
     """The same agents with nothing shared."""
 

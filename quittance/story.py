@@ -2,16 +2,18 @@
 from collections import Counter
 from html import escape
 
-from .page import OPEN, dated, day, money, page
+from .page import OPEN, ROWS, dated, day, money, page
 from .tally import tally
 from .telling import AGENT, clock, many, steps_of, took
 
+HABITS = {"drop_before_dash": "initials before names", "was_cut_short": "names cut short"}
+TIMES = {1: "once", 2: "twice"}
 FOLLOWED = "d7ee13cc7e1a"   # the World Trade Organization: everyone knows it didn't disappear
 
 
 def stage(title: str, picture: str, words: str, trace: dict) -> str:
     kept = "".join(f"<li>{escape(s)}</li>" for s in steps_of(trace, dated))
-    spent = took(sum(s["ms"] for s in trace["steps"] if s["kind"] != "query"))
+    spent = took(sum(s.get("model_ms", s["ms"]) for s in trace["steps"] if s["kind"] != "query"))
     return f"""<section class="stage">{picture}
 <div class="said"><h2>{title}</h2>{words}</div>
 <div class="kept"><h3>What it kept, {clock(trace["at"])} UTC</h3><ol>{kept}</ol><p class="quiet">This took it {spent}.</p></div></section>"""
@@ -27,17 +29,22 @@ def follow_page(data: dict) -> str:
     big, others = money(f["current_value"]), money(other["facts"]["current_value"])
     return page("Follow one decision: Quittance", f"""<section class="table-cloth"><h1>Did the World Trade Organization disappear?</h1>
 <p class="says">Canada’s grant records say its funding stopped in {f["last_start"][:4]}. One agent asked why. Another had answered a different
-question. A third put the two together.</p></section>
+question. Two more checked it and put them together.</p></section>
 <div class="stages">
 {stage("An auditor raises it", tally(f["current_value"], lead["lead"], False, title=f"{big}, split"), f'''
 <p>The records list {f["agreements"]} agreements with “{escape(f["recipient"])}”, worth {big}. The last one started on {day(f["last_start"])}.</p>
 <p>Steady money that stops without a word is worth a question, so the auditor cuts a tally and splits it. It is owed an answer.</p>''', lead["traces"][0])}
-{stage("A reviewer explains something else", tally(other["facts"]["current_value"], other["lead"], True, title=f"{others}, joined"), f'''
-<p>The reviewer never read that lead. It was reading one about “{escape(other["facts"]["recipient"])}”, worth {others}, and saw why the name had stopped.</p>
+{stage("The investigator explains something else", tally(other["facts"]["current_value"], other["lead"], True, title=f"{others}, joined"), f'''
+<p>The investigator never read that lead. It was reading one about “{escape(other["facts"]["recipient"])}”, worth {others}. It asked the
+language model whether a later name was the same organization, then whether the department wrote other names the same way.</p>
 <blockquote>{escape(q["because"])}</blockquote>''', q["trace"])}
+{stage("The sealer looks for what is wrong with it", "", f'''
+<p>One mistake here would spread to every agent. So the one that wrote the reason can’t share it. Another has to look at the evidence and try to
+find how it could be wrong.</p><blockquote>{escape(q["seal"]["why"])}</blockquote>''', q["seal"])}
 {stage("A second auditor puts them together", tally(f["current_value"], lead["lead"], True, title=f"{big}, joined"), f'''
-<p>A new auditor starts with only the records and the sealed reasons. It meets the same lead and finds the reviewer’s reason.</p>
-<p>It doesn’t take the reason on trust. It drops the initials from the name and looks again. {escape(dated(held["found"]))} The halves meet.</p>''', lead["traces"][-1])}
+<p>A new auditor starts with only the records and the sealed reasons. It meets the same lead and finds the investigator’s reason.</p>
+<p>It doesn’t take the reason on trust. It drops the initials from the name and looks again. {escape(dated(held["found"]))} Then it asks the model
+whether the reason makes sense here. The halves meet.</p>''', lead["traces"][-1])}
 </div>
 <div class="sheet"><section><h2>So, did it disappear?</h2><p>No. The department changed how it writes names, and the money carried on under the plain one.</p>
 <p>Had no newer row turned up, the reason would have failed and the lead would still be open. That happened with this same reason
@@ -54,13 +61,13 @@ def report_page(data: dict, name: str) -> str:
     who = []
     for agent in AGENT:
         turns = {t["case"]: t for r in leads for t in r["traces"] if t["agent"] == agent}
-        if agent == "reviewer":
-            turns |= {q["trace"]["case"]: q["trace"] for q in data["quittances"].values()}
+        if agent == "sealer":
+            turns = {q["seal"]["case"]: q["seal"] for some in (data["quittances"], data["refused"]) for q in some.values()}
         kinds, at = Counter(s["kind"] for t in turns.values() for s in t["steps"]), sorted(t["at"] for t in turns.values())
-        cells = (len(turns), kinds["search"] + kinds["withdrawn"], kinds["test"], kinds["seal"])
+        cells = (len(turns), kinds["search"] + kinds["withdrawn"] + kinds["look_up"], kinds["think"], kinds["test"], kinds["seal"])
         who.append(f'<tr><th scope="row">{AGENT[agent]}</th>' + "".join(f'<td class="n">{c:,}</td>' for c in cells)
                    + f'<td class="n">{clock(at[0])}</td><td class="n">{clock(at[-1])}</td></tr>')
-    called = {q["id"]: q.get("program") or q.get("department") or next(r["facts"]["recipient"] for r in shut if r["quittance"] == q["id"])
+    called = {q["id"]: q.get("program") or (f"{q['department']}, {HABITS[q['name_rule']]}" if q.get("department") else None) or next(r["facts"]["recipient"] for r in shut if r["quittance"] == q["id"])
               for q in data["quittances"].values()}
     worked = "".join(f'<li><a href="reasons.html#{i}">{escape(called[i])}</a>, {many(n, "lead")}</li>'
                      for i, n in Counter(r["quittance"] for r in shut).most_common(6))
@@ -72,31 +79,50 @@ def report_page(data: dict, name: str) -> str:
     paused = "".join(f"<p>The run was stopped on purpose and started again at {clock(d['at'])} UTC. It read {d['cases_done']:,} finished cases back "
                      f"from their traces and carried on with the rest. Nothing was decided twice.</p>"
                      for d in data["diary"] if d["what"].startswith("Carried on"))
+    how = next((d["how_chosen"] for d in data["diary"] if d.get("how_chosen")), "")
     drill = data.get("drill")
     drilled = (f"<p>In a separate copy of this audit, one reason was withdrawn to see what would follow. The traces named the {drill['rested_on_it']} "
-               f"decisions that rested on it. Only those were made again, and {drill['raised_again']} came back as open leads.</p>") if drill else ""
+               f"decisions that rested on it. Only those were made again, and {drill['raised_again']} came back as open leads. "
+               f"<a href=\"{name}.drill.json\">Both answers are kept, before and after</a>.</p>") if drill else ""
+    each, reuse = fig["per_investigation"], fig["per_reuse"]
+    spared = sum(bool(t.get("covered_by")) for r in leads for t in r["traces"])
+    n = fig["passed_the_records_and_judged_wrong"]
+    judged = (f"{TIMES.get(n, f'{n} times').capitalize()} a reason passed its test on the records, but the second auditor still judged it wrong for its lead."
+              if n else "")
+    first = (f"all {len(shut)} explained leads" if set(places) == {1} else
+             f"{places.get(1, 0)} of the {len(shut)} explained leads, and never lower than place {max(places)}")
     missed = len(fig["fitting_reasons_the_search_missed"]) or "none"
     return page("Audit report: Quittance", f"""<section class="table-cloth"><h1>Audit report, {day(name).replace(" ", "&nbsp;")}</h1>
-<p class="says">{len(still):,} leads are open and {len(shut)} are explained. Every number here was counted from the traces three agents left in
-Meko while they checked 1,383,317 published records.</p></section>
+<p class="says">{len(still):,} leads are open and {len(shut)} are explained. Every number here was counted from the traces four agents left in
+Meko while they checked {ROWS} published records.</p></section>
 <div class="sheet report">
 <section class="wide"><h2>What each agent did</h2>
-<div class="scroll"><table class="who"><thead><tr><td></td><th class="n">Cases</th><th class="n">Searches</th><th class="n">Tests</th><th class="n">Reasons sealed</th><th class="n">First, UTC</th><th class="n">Last, UTC</th></tr></thead><tbody>{''.join(who)}</tbody></table></div>
+<div class="scroll"><table class="who"><thead><tr><td></td><th class="n">Cases</th><th class="n">Searches</th><th class="n">Questions to the model</th><th class="n">Tests</th><th class="n">Reasons sealed</th><th class="n">First, UTC</th><th class="n">Last, UTC</th></tr></thead><tbody>{''.join(who)}</tbody></table></div>
 {paused}</section>
 <section class="wide"><h2>The largest leads still open</h2>
 <div class="scroll"><table class="largest"><thead><tr><th>Recipient</th><th>Department</th><th>Check</th><th class="n">Value</th></tr></thead><tbody>{largest}</tbody></table></div>
 <p>An open lead is something to look into. Nobody has shown that any of these is a problem.</p></section>
 <section><h2>Reasons that explained the most</h2><ol>{worked}</ol></section>
 <section><h2>Where the open leads are</h2><ol>{where}</ol></section>
+<section><h2>What thinking once saves</h2>
+<p>Working out one lead took the model {each["seconds"]} seconds and {each["tokens"]:,} tokens, on average. Using a reason that was already
+sealed took {reuse["seconds"]:.0f} seconds and {reuse["tokens"]:,} tokens.</p>
+<p>The investigator asks shared memory first, so it was spared {many(spared, "investigation")} by reasons it had written earlier in the same run.</p>
+<p>Questions already answered in an earlier try of this run were not asked again, so the clock times above are short. The seconds here are what
+each answer first took.</p></section>
+<section><h2>What stopped a wrong reason</h2>
+<p>The sealer refused {many(len(data["refused"]), "reason")}. Code dropped {many(fig["quotes_not_in_the_source"], "quote")} that didn’t hold up in
+the source. {judged}</p>
+<p>{fig["tests_held"]} of {fig["tests"]:,} tests held. Most of the others were reasons about another program, department or case.</p></section>
 <section><h2>Did memory find the right reason?</h2>
-<p>The reason that held was the first result for {places.get(1, 0)} of the {len(shut)} explained leads, and never lower than place {max(places)}.</p>
-<p>Afterwards each open lead was tested against all {len(data["quittances"])} reasons, not only the ones its search returned. The searches had missed {missed}.</p>
-<p>{fig["tests_held"]} of {fig["tests"]:,} tests held. The rest failed, which is what keeps a reason from covering a lead it wasn’t written for.</p></section>
+<p>The reason that held was the first result for {first}.</p>
+<p>Afterwards each open lead was tested against all {len(data["quittances"])} reasons, not only the ones its search returned. The searches had missed {missed}.</p></section>
 <section><h2>Do the traces hold up?</h2>
-<p>Each of the {fig["replayed"]:,} decisions was made again from its trace alone, without asking memory. {fig["replayed_the_same"]:,} gave the same answer.</p>
+<p>Each of the second auditor’s {fig["replayed"]:,} decisions was made again by following its recorded steps, with every test repeated on the
+records. {fig["replayed_the_same"]:,} came out the same.</p>
 {drilled}</section>
 <section class="wide"><h2>What this report rests on</h2>
-<p>A stand-in reviewer read {sum(r["reviewed"] for r in leads)} leads and left {data["read_and_left_open"]} of them open. No real auditor made these
-decisions, and no organization named here was contacted.</p>
+<p>The investigator read {sum(r["investigated"] for r in leads)} leads. {how} It thinks with Gemma 4 12B, a language model running on the same
+computer. No real auditor made or checked these decisions, and no organization named here was contacted.</p>
 <p>Take the <a href="{name}.json">results</a> or <a href="{name}.traces.jsonl">every trace, one to a line</a>.</p></section>
 </div>""")

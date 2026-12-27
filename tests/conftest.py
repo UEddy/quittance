@@ -6,6 +6,7 @@ import os
 import psycopg
 import pytest
 
+from quittance import agents, investigate
 from quittance.checks import digest
 from quittance.load import COLUMNS, load
 from quittance.memory import Found
@@ -83,3 +84,36 @@ class FakeMeko:
 @pytest.fixture
 def meko():
     return FakeMeko()
+
+
+class FakeModel:
+    """Says what a test tells it to. `says` maps what is being thought about to an answer, or to a function of the question."""
+
+    def __init__(self, **says):
+        self.says, self.questions = says, []
+
+    def ask(self, system, asked, schema, room=0):
+        self.questions.append(asked)
+        for words, answer in self.says.items():
+            if set(schema["properties"]) == set(SHAPES[words]["properties"]):
+                said = answer(asked) if callable(answer) else answer
+                return {"asked": digest([system, asked])[:20], "said": said, "prompt_tokens": 10, "answer_tokens": 5, "ms": 1}
+        raise AssertionError(f"nobody told the model what to say about {sorted(schema['properties'])}")
+
+    def about(self):
+        return {"name": "a stand-in"}
+
+
+SHAPES = {"searches": investigate.SEARCHES, "note": investigate.READ, "scope": investigate.SCOPE, "other": investigate.OTHER, "same": investigate.SAME,
+          "habit": investigate.HABIT, "explains": agents.EXPLAINS, "seal": agents.VERDICT}
+
+
+class FakeLibrary:
+    def __init__(self, **passages):
+        self.kept = passages
+
+    def open_case(self, *_, **__):
+        return "desk"
+
+    def passages(self, case, agent, question, limit=20):
+        return [{"note": n, "text": t, "score": 1.0} for n, t in self.kept.items()]

@@ -1,19 +1,17 @@
-"""Agents audit public grants, and remember what a reviewer has already explained.
+"""Agents audit public grants, and remember what has already been explained.
 
   quittance checks                                 what can be asked, and what can't
   quittance audit went_quiet --as auditor-1        raise leads, or say why not
-  quittance write decisions/some-reason.json       write down why a lead is explained (nobody acts on it yet)
-  quittance seal CASE MEMORY                       a reviewer's yes: every auditor can now use it
-  quittance revoke CASE QUITTANCE --because "..."
   quittance rerun LEAD_FILE                        run a lead's own query again
 
-After a whole run (python -m quittance.run NAME review.json):
+After a whole run (python -m quittance.run NAME):
 
   quittance explain RESULTS LEAD                   tell how one lead was decided, from its traces
-  quittance replay RUN LEAD                        decide it again from the trace alone
+  quittance replay RUN LEAD                        follow its recorded steps again and see whether they give the same answer
   quittance recall RUN QUITTANCE --because "..."   withdraw a reason, and redo only the decisions that rested on it
 
-DATABASE_URL points at Postgres. MEKO_TOKEN, MEKO_URL and MEKO_DATAPACK_ID point at Meko.
+DATABASE_URL points at Postgres. MEKO_TOKEN, MEKO_URL and MEKO_DATAPACK_ID point at Meko. The model is used when
+QUITTANCE_MODEL or QUITTANCE_ANSWERS is set.
 """
 import argparse
 import json
@@ -25,11 +23,22 @@ import psycopg
 
 from . import agents, checks
 from .memory import Meko, NoSharedMemory
-from .reasons import Quittance
+from .model import Model
 from .report import load
 from .run import recall
 from .telling import AGENT, steps_of
 from .trace import quittances_in, replay
+
+
+def before_and_after(meko: Meko, agent: str, decision) -> dict:
+    """One decision as it stood on the withdrawn reason, and as it was made again without it."""
+    return {"recipient": decision.lead.facts["recipient"], "agent": agent, "case": decision.case, **{
+        when: {"at": t["created_at"], "answer": t["output"], "why": t["reasoning"], "steps": t["metadata"]["steps"]}
+        for when, t in zip(("before", "after"), meko.turns(decision.case, agent)[-2:])}}
+
+
+def thinker() -> Model | None:
+    return Model() if os.environ.get("QUITTANCE_MODEL") or os.environ.get("QUITTANCE_ANSWERS") else None
 
 
 def show(decision: agents.Decision):
@@ -50,15 +59,6 @@ def main(argv=None):
     look.add_argument("--top", type=int, default=10)
     look.add_argument("--recipient", default="", help="only recipients whose name contains this")
     look.add_argument("--save", type=Path, help="folder for each lead's packet")
-    clear = sub.add_parser("write")
-    clear.add_argument("decision", type=Path)
-    approve = sub.add_parser("seal")
-    approve.add_argument("case")
-    approve.add_argument("memory")
-    withdraw = sub.add_parser("revoke")
-    withdraw.add_argument("case")
-    withdraw.add_argument("quittance")
-    withdraw.add_argument("--because", required=True)
     rerun = sub.add_parser("rerun")
     rerun.add_argument("lead", type=Path)
     explain = sub.add_parser("explain")
@@ -86,7 +86,7 @@ def main(argv=None):
                 same = checks.replay(db, json.loads(a.lead.read_text()))
                 print("The query gives the same lead." if same else "The records behind this lead have changed.")
                 sys.exit(0 if same else 1)
-            auditor = agents.Auditor(a.agent, db, NoSharedMemory() if a.alone else Meko())
+            auditor = agents.Auditor(a.agent, db, NoSharedMemory() if a.alone else Meko(), model=thinker())
             try:
                 leads = checks.run(db, a.check)
             except checks.Refused as refused:
@@ -104,7 +104,9 @@ def main(argv=None):
         data = load(a.results)
         lead = next((r for r in data["leads"] if r["lead"] == a.lead), None) or sys.exit("No such lead in these results.")
         q = data["quittances"].get(lead["quittance"])
-        for trace in [*([q["trace"]] if q and not lead["reviewed"] else []), *lead["traces"]]:
+        first, *read, last = lead["traces"]
+        chain = [first, *(read if read or not q else [q["trace"]]), *([q["seal"]] if q else []), last]
+        for trace in chain:
             print(f"\n{AGENT[trace['agent']]}, {trace['at'][:19]} UTC, case {trace['case']}")
             for number, said in enumerate(steps_of(trace), 1):
                 print(f"  {number}. {said}")
@@ -113,37 +115,24 @@ def main(argv=None):
         meko = Meko()
         with psycopg.connect(os.environ["DATABASE_URL"], autocommit=True) as db:
             if a.do == "recall":
-                redone = recall(meko, a.run, a.quittance, a.because, db)
+                redone = recall(meko, a.run, a.quittance, a.because, db, thinker())
                 print(f"{len(redone)} decisions rested on it and were made again.\n")
                 for _, decision in redone:
                     show(decision)
                 if a.save:
                     a.save.write_text(json.dumps({"quittance": a.quittance, "because": a.because, "rested_on_it": len(redone),
                                                   "raised_again": sum(d.raised for _, d in redone),
-                                                  "leads": [d.lead.id for _, d in redone]}, indent=1))
+                                                  "leads": [d.lead.id for _, d in redone],
+                                                  "made_again": [before_and_after(meko, *x) for x in redone]}, indent=1, ensure_ascii=False))
                 return
             cases = meko.cases(a.run)
-            known = quittances_in(meko.turns(c["id"], c["agent_id"])[-1]["output"] for c in cases if c["agent_id"] == "reviewer")
+            known = quittances_in(meko.turns(c["id"], c["agent_id"])[-1]["output"] for c in cases if c["agent_id"] == "investigator" and c["message_count"])
             for case in (c for c in cases if c["agent_id"].startswith("auditor") and c["metadata"]["key"] == a.lead):
                 turn = meko.turns(case["id"], case["agent_id"])[-1]
                 kept = next(s["file"] for s in turn["metadata"]["steps"] if s["kind"] == "keep")
                 same, why = replay(turn, meko.file(case["id"], case["agent_id"], kept), known, db)
                 print(f"{case['agent_id']}: {turn['output']}\n    {why}")
         return
-    reviewer = agents.Reviewer("reviewer", Meko())
-    if a.do == "write":
-        record = json.loads(a.decision.read_text())
-        quittance = Quittance(**{**record, "evidence": tuple(record["evidence"])})
-        case = reviewer.memory.open_case(reviewer.name, f"Review: {quittance.subject or quittance.program or quittance.department}"[:120])
-        memory_id = reviewer.memory.propose(case, reviewer.name, quittance.text(),
-                                            {"kind": "quittance-record", "quittance_id": quittance.id})
-        print(f"Written, not sealed. Quittance {quittance.id}\nquittance seal {case} {memory_id}")
-    elif a.do == "seal":
-        reviewer.memory.approve(a.case, reviewer.name, a.memory)
-        print("Sealed. Every auditor on this datapack can use it.")
-    else:
-        reviewer.withdraw(a.case, a.quittance, a.because)
-        print("Revoked.")
 
 
 if __name__ == "__main__":

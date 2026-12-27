@@ -5,6 +5,7 @@ from html import escape
 from .tally import mark
 
 SITE = "https://quittance-liard.vercel.app"
+ROWS = "1,383,317"      # records in the file as loaded on 25 December 2026
 OPEN = {"grew_by_amendment": "Grew by amendment", "went_quiet": "Went quiet"}
 
 
@@ -55,7 +56,7 @@ def page(title: str, body: str, depth=0, kind="plain") -> str:
 <p>Built on the Government of Canada’s published grants and contributions, read on 25 December 2026. A lead is something
 to look into. It is never a claim of wrongdoing.</p>
 <p>Contains information licensed under the <a href="https://open.canada.ca/en/open-government-licence-canada">Open Government Licence – Canada</a>.</p>
-<p>The reasons here were written for this entry from public sources. No real auditor made them.</p>
+<p>The reasons here were written and sealed by AI agents. No real auditor has checked them.</p>
 </footer>
 <script src="{up}app.js"></script>
 </body>

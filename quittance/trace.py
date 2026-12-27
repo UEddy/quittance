@@ -16,7 +16,7 @@ class Trace:
     """The steps of one turn, in the order they happened."""
 
     def __init__(self):
-        self.steps = []
+        self.steps, self.thoughts = [], []
 
     @contextmanager
     def step(self, kind: str, tool: str, **detail):
@@ -40,15 +40,17 @@ def same_lead(packet: dict) -> Lead:
 
 
 def replay(turn: dict, packet: dict, quittances: dict[str, Quittance], db) -> tuple[bool, str]:
-    """Decide again from the trace alone: the same query, then the same reasons in the same order.
+    """Decide again from the kept lead and its steps: the same reasons, in the same order, tested on the records again.
 
-    Shared memory isn't asked, so this shows whether the recorded steps really lead to the recorded answer.
+    Shared memory isn't asked, and what the model said is taken from the trace. So this shows whether the recorded steps
+    really lead to the recorded answer.
     """
     was = turn["metadata"]
     if digest([packet["facts"], packet["row_ids"]]) != was["fingerprint"]:
         return False, "The kept file isn't the one this decision was made on."
     lead = same_lead(packet)
-    gone = {s["quittance"] for s in was["steps"] if s["kind"] == "withdrawn" and s["found"]}
+    gone = {s["quittance"] for s in was["steps"] if s["kind"] == "withdrawn" and s["found"]} | {
+        s["quittance"] for s in was["steps"] if s["kind"] == "think" and not s["said"]["explains_this_lead"]}
     used = None
     for step in was["steps"]:
         if step["kind"] != "test":

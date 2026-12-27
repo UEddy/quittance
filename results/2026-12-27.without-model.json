@@ -1,0 +1,7 @@
+{
+ "what": "The same audit, run with --without-model",
+ "run": "without-model",
+ "raised_first": 1274,
+ "raised_second": 1274,
+ "explained": 0
+}
