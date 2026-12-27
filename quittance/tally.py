@@ -39,10 +39,10 @@ def _path(points):
     return d
 
 
-def tally(dollars: float, seed: str, whole: bool, length=1000, thick=84, title="", sealed=False, grained=True) -> str:
+def tally(dollars: float, seed: str, whole: bool, length=1000, thick=84, title="", sealed=False, grained=True, gap=22) -> str:
     """An SVG of one tally. The longer half is the stock, the shorter one the foil. A sealed one is bound with a cord."""
     rng = random.Random(seed)
-    handle, slip, gap = 150, 0 if whole else 46, 0 if whole else 22
+    handle, slip, gap = 150, 0 if whole else 46, 0 if whole else gap
     widths = cuts(dollars)
     room = length - handle - 110
     space = min(17, max(3, (room - sum(widths)) / max(1, len(widths))))
@@ -109,6 +109,18 @@ def tally(dollars: float, seed: str, whole: bool, length=1000, thick=84, title="
             f'{shade("a", "#c99455", "#e3ba80")}{shade("b", "#f3d6a8", "#dcae70")}</defs>'
             f'<g transform="translate(0 {gap})">{half(stock, bark_down, fine[1], False)}<path {edge} d="{stock}"/></g>'
             f'<g class="foil" transform="translate({slip} 0)">{half(foil, bark_up, fine[0], True)}<path {edge} d="{foil}"/></g>{cord}</svg>')
+
+
+def scale(names=("a palm", "a thumb", "a little finger", "a barleycorn")) -> str:
+    """The key: one notch of each width, cut at the size the wall shows it."""
+    worth = ("$1 billion", "$100 million", "$10 million", "$1 million")
+    out = ""
+    for (_, w), name, amount in zip(CUTS, names, worth):
+        nip, wide = min(w * .26, 8), w + 36
+        out += (f'<li><svg viewBox="0 0 {wide} 84" width="{wide * .34:.0f}" height="29" aria-hidden="true"><path fill="{WOOD}" d="M0 0h{wide}v84H0Z"/>'
+                f'<path fill="{BARK}" d="M0 0h{wide}v7H0ZM0 77h{wide}v7H0Z"/>'
+                f'<path fill="{CUT}" d="M18 0h{w}l{-nip:.1f} 42l{nip:.1f} 42h{-w}l{nip:.1f} -42Z"/></svg><span><b>{amount}</b> {name}</span></li>')
+    return f'<ul class="scale">{out}</ul>'
 
 
 def small(dollars: float, whole: bool, x=0.0, y=0.0) -> str:

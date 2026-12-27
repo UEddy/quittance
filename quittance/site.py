@@ -18,7 +18,7 @@ from .reasons import NAME_RULES
 from .page import OPEN, ROWS, dated, day, money, page
 from .report import load
 from .story import FOLLOWED, HABITS, follow_page, report_page
-from .tally import mark, small, tally
+from .tally import mark, scale, small, tally
 from .telling import AGENT, many, raw, steps_of
 
 WEB = Path(__file__).parent.parent / "web"
@@ -97,15 +97,19 @@ def proof(evidence: list[str]) -> str:
 
 
 def rows_table(rows: list[dict]) -> str:
+    """The published rows, oldest first. A column that would say the same nothing on every row is left out."""
+    rows = sorted(rows, key=lambda r: (r["starts_on"] or "", int(r["amendment"] or 0)))
+    amended, ended = any(r["amendment"] for r in rows), any(r["ends_on"] for r in rows)
     out = []
     for r in rows:
         link = f"https://search.open.canada.ca/grants/record/{quote(r['owner_org'])}%2C{quote(r['ref_number'])}%2Ccurrent"
-        out.append(f"<tr><td><a href=\"{link}\">{escape(r['ref_number'])}</a></td><td>{escape(r['recipient'] or '')}</td>"
-                   f"<td class=\"n\">{'None' if not r['amendment'] else r['amendment']}</td>"
-                   f"<td class=\"n\">{day(r['starts_on'])}</td><td class=\"n\">{day(r['ends_on'])}</td>"
-                   f"<td class=\"n\">{money(r['value'], short=False)}</td></tr>")
-    return ("<div class=\"scroll\"><table class=\"rows\"><thead><tr><th>Record</th><th>Name as published</th><th class=\"n\">Amendment</th>"
-            "<th class=\"n\">Starts</th><th class=\"n\">Ends</th><th class=\"n\">Total value</th></tr></thead><tbody>"
+        out.append(f"<tr><td class=\"record\"><a href=\"{link}\">{escape(r['ref_number'])}</a></td><td class=\"name\">{escape(r['recipient'] or '')}</td>"
+                   + (f"<td class=\"n amended\">{r['amendment'] or 'First version'}</td>" if amended else "")
+                   + f"<td class=\"n starts\">{day(r['starts_on'])}</td>"
+                   + (f"<td class=\"n ends\">{day(r['ends_on']) if r['ends_on'] else 'Not given'}</td>" if ended else "")
+                   + f"<td class=\"n value\">{money(r['value'], short=False)}</td></tr>")
+    return ("<div class=\"scroll\"><table class=\"rows\"><thead><tr><th>Record</th><th>Name as published</th>" + ("<th class=\"n\">Amendment</th>" if amended else "")
+            + "<th class=\"n\">Starts</th>" + ("<th class=\"n\">Ends</th>" if ended else "") + "<th class=\"n\">Total value</th></tr></thead><tbody>"
             + "".join(out) + "</tbody></table></div>")
 
 
@@ -113,8 +117,10 @@ def part(trace: dict, lead: dict, names: dict) -> str:
     """One agent's turn. A reason written while reading another lead says which one."""
     other = trace.get("lead") if trace["agent"] in ("investigator", "sealer") and trace["lead"] != lead["lead"] else None
     about = f', on <a href="{other}.html">another lead, {escape(names[other])}</a>' if other else ""
-    return (f'<h3>{AGENT[trace["agent"]]}{about}</h3><ol>'
-            + "".join(f"<li>{escape(s)}</li>" for s in steps_of(trace, dated)) + "</ol>")
+    steps = steps_of(trace, dated)
+    return (f'<div class="turn"><h3>{AGENT[trace["agent"]]}{about}</h3><p>{escape(steps[-1])}</p>'
+            f'<details><summary>How it got there, in {many(len(steps), "step")}</summary><ol>'
+            + "".join(f"<li>{escape(s)}</li>" for s in steps) + "</ol></details></div>")
 
 
 def lead_page(lead: dict, quittances: dict, refused: dict, rows: list[dict], names: dict) -> str:
@@ -138,11 +144,12 @@ def lead_page(lead: dict, quittances: dict, refused: dict, rows: list[dict], nam
 <dl><dt>Written by</dt><dd>The investigator, {day(q['decided_on'])}</dd>
 <dt>Sealed by</dt><dd>The sealer. {escape(q['seal']['why'])}</dd>
 <dt>Covers</dt><dd>{covers(q)}</dd>
-<dt>Rests on</dt><dd>{proof(q['evidence'])}</dd></dl>
-<p><a href="../reasons.html#{q['id']}">Every lead this reason explained</a></p></section>"""
+</dl>
+<p><a href="../reasons.html#{q['id']}">Every lead this reason explained</a></p></section>
+<section class="proof"><h2>What it rests on</h2>{proof(q['evidence'])}</section>"""
     else:
         could = "".join(f"<li>{escape(w)}</li>" for w in check.weakened_by)
-        reason = f'<section class="reason"><h2>What could explain it</h2><ul>{could}</ul></section>'
+        reason = f'<section class="reason wide"><h2>What could explain it</h2><ul>{could}</ul></section>'
     return page(f"{name}: {verdict.lower()}", f"""<article class="lead">
 <div class="table-cloth">
 <h1>{escape(name)}</h1>
@@ -151,8 +158,8 @@ def lead_page(lead: dict, quittances: dict, refused: dict, rows: list[dict], nam
 <p class="verdict">{verdict}</p>
 </div>
 <div class="sheet">
-<section class="trace"><h2>How it was decided</h2>{''.join(part(t, lead, names) for t in chain)}</section>
 {reason}
+<section class="trace wide"><h2>How it was decided</h2><div class="turns">{''.join(part(t, lead, names) for t in chain)}</div></section>
 </div>
 <div class="sheet long">
 <section class="wide"><h2>Every step, as the agents kept it</h2>
@@ -166,10 +173,10 @@ def lead_page(lead: dict, quittances: dict, refused: dict, rows: list[dict], nam
 </div></article>""", depth=1, kind="lead")
 
 
-def explained(leads: list[dict]) -> str:
-    """The explained leads, large enough to read and to press."""
-    return '<ul class="shut">' + "".join(
-        f'<li><a href="lead/{r["lead"]}.html">{tally(r["facts"]["current_value"], r["lead"], True, length=560, grained=False)}'
+def named(leads: list[dict], whole: bool) -> str:
+    """Leads large enough to read and to press."""
+    return f'<ul class="{"shut" if whole else "open"}">' + "".join(
+        f'<li><a href="lead/{r["lead"]}.html">{tally(r["facts"]["current_value"], r["lead"], whole, length=560, grained=False, gap=30)}'
         f'<b>{escape(r["facts"]["recipient"])}</b><span>{money(r["facts"]["current_value"])}</span></a></li>' for r in leads) + "</ul>"
 
 
@@ -197,26 +204,28 @@ def index(data: dict) -> str:
         for label, some in ((f"Leads the investigator read", [r for r in leads if r["investigated"]]),
                             ("Leads it never read", [r for r in leads if not r["investigated"]])))
     refused = "".join(f"<dt>{ASKED[k]}</dt><dd>{escape(v)}</dd>" for k, v in REFUSED.items())
+    shut, still = [r for r in leads if not r["raised_shared"]], [r for r in leads if r["raised_shared"]]
     lead = next(r for r in leads if r["lead"] == FOLLOWED)
     f, q = lead["facts"], data["quittances"][lead["quittance"]]
     return page("Quittance: public grants, audited once", f"""<section class="table-cloth hero">
 <h1>Explain a false alarm once, and the next auditor won’t chase it</h1>
-<p class="says">Quittance checks {ROWS} published grant records and raises leads. An AI investigator works out why one might be ordinary. A second
-agent tries to fault its reason, then seals it in Meko, and every auditor after that can use it.</p>
+<div class="open-on"><p class="says">Quittance is a team of AI agents that checks {ROWS} public grant records. One works out why a lead is
+ordinary, another seals the reason in Meko, and every auditor after that can use it.</p>
+<p class="ways"><a class="go" href="follow.html">Follow one decision</a></p></div>
 <div class="pair" id="pair">
 <p class="half upper"><b>One agent’s question</b> Canada’s records show the World Trade Organization’s funding stopping in {f["last_start"][:4]}. Did it disappear?</p>
 {tally(f["current_value"], lead["lead"], True, title="A tally stick in two halves")}
 <div class="foot"><p class="half lower"><b>Another agent’s answer, sealed earlier</b> {escape(q["because"])}</p>
-<p class="ways"><a class="go" href="follow.html">Follow this decision</a><button type="button" id="split">Take the answer away</button></p></div>
+<p class="ways"><button type="button" id="split">Pull the halves apart</button></p></div>
 </div>
 </section>
 <section class="table-cloth wall" id="wall">
 <div class="count"><h2 id="tell" data-alone="Working alone, every auditor raises all {alone:,} leads" data-shared="With shared reasons, {alone - shared} of {alone:,} leads are explained">With shared reasons, {alone - shared} of {alone:,} leads are explained</h2>
 <div class="switch" role="group" aria-label="Shared memory"><button type="button" data-set="alone" aria-pressed="false">Working alone</button><button type="button" data-set="remembering" aria-pressed="true">Sharing reasons</button></div></div>
-<p class="key">Each stick is a lead, notched to its value. Whole ones are explained. Press one to see how.<span class="phone"> These are the 12 largest.</span></p>
-{explained([r for r in leads if not r["raised_shared"]])}
-<p class="key">The other {shared:,} are still split, the largest first.<span class="phone"> These are the first 150.</span></p>
-{field([r for r in leads if r["raised_shared"]], 31, "desk")}{field([r for r in leads if r["raised_shared"]][:150], 10, "phone")}
+<div class="key"><p>Each stick is a lead, and its notches add up to its value.</p>{scale()}</div>
+<div class="sides"><section><h3>{alone - shared} explained<span class="phone">, the 12 largest</span></h3>{named(shut, True)}</section>
+<section><h3>{shared:,} still open, the largest first</h3>{named(still[:8], False)}
+{field(still[8:], 16, "desk")}{field(still[8:158], 10, "phone")}<p class="phone key">These are the next 150.</p></section></div>
 </section>
 <div class="sheet">
 <section><h2>{unseen} leads explained by reasons written about other leads</h2>

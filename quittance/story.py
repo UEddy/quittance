@@ -12,12 +12,12 @@ TIMES = {1: "once", 2: "twice"}
 FOLLOWED = "d7ee13cc7e1a"   # the World Trade Organization: everyone knows it didn't disappear
 
 
-def stage(title: str, picture: str, words: str, seen: str, trace: dict) -> str:
+def stage(title: str, picture: str, words: str, seen: str, trace: dict, half=False) -> str:
     """One agent's part: what it did in words, what it had in front of it, and the steps it kept."""
     steps = steps_of(trace, dated)
     spent = took(sum(s.get("model_ms", s["ms"]) for s in trace["steps"] if s["kind"] != "query"))
-    return f"""<section class="stage">{picture}
-<div class="said"><h2>{title}</h2>{words}</div>
+    return f"""<section class="stage{" half-stage" if half else ""}">{"" if half else picture}
+<div class="said">{picture if half else ""}<h2>{title}</h2>{words}</div>
 <div class="seen">{seen}
 <details class="kept"><summary>The {many(len(steps), "step")} it kept in Meko</summary><ol>{"".join(f"<li>{escape(s)}</li>" for s in steps)}</ol>
 <p class="quiet">{clock(trace["at"])} UTC. This took it {spent}.</p></details></div></section>"""
@@ -47,14 +47,14 @@ question. Two more checked it and put them together.</p></section>
 <p>The records list {f["agreements"]} agreements with “{escape(f["recipient"])}”, worth {big}. After {day(f["last_start"])} there is nothing.</p>
 <p>Steady money that stops without a word is worth a question, so the auditor cuts a tally and splits it. It is owed an answer.</p>''',
 f'''<table><thead><tr><th>Agreement started</th><th class="n">Value</th></tr></thead><tbody>{paid}</tbody></table>''', lead["traces"][0])}
-{stage("The investigator explains something else", tally(other["facts"]["current_value"], other["lead"], True, title=f"{others}, joined"), f'''
+{stage("The investigator explains something else", tally(other["facts"]["current_value"], other["lead"], True, title=f"{others}, joined", length=620), f'''
 <p>The investigator never read that lead. It was reading one about “{escape(other["facts"]["recipient"])}”, worth {others}. It asked the
 language model whether a later name was the same organization, then whether the department wrote other names the same way.</p>
 <blockquote>{escape(q["because"])}</blockquote>''',
-f'''<table><thead><tr><th>Name the department stopped using</th><th>Later name</th></tr></thead><tbody>{pairs(q["evidence"], 5)}</tbody></table>''', q["trace"])}
-{stage("The sealer looks for what is wrong with it", tally(other["facts"]["current_value"], other["lead"], True, title=f"{others}, joined and tied", sealed=True), f'''
+f'''<table><thead><tr><th>Name the department stopped using</th><th>Later name</th></tr></thead><tbody>{pairs(q["evidence"], 5)}</tbody></table>''', q["trace"], half=True)}
+{stage("The sealer looks for what is wrong with it", tally(other["facts"]["current_value"], other["lead"], True, title=f"{others}, joined and tied", sealed=True, length=620), f'''
 <p>One mistake here would spread to every agent. So the one that wrote the reason can’t share it. Another has to look at the evidence and try to
-find how it could be wrong.</p>''', f'''<h3>What it decided</h3><blockquote>{escape(q["seal"]["why"])}</blockquote>''', q["seal"])}
+find how it could be wrong.</p>''', f'''<h3>What it decided</h3><blockquote>{escape(q["seal"]["why"])}</blockquote>''', q["seal"], half=True)}
 {stage("A second auditor puts them together", tally(f["current_value"], lead["lead"], True, title=f"{big}, joined"), f'''
 <p>A new auditor starts with only the records and the sealed reasons. It meets the same lead and finds the investigator’s reason.</p>
 <p>It doesn’t take the reason on trust. It drops the initials from the name and looks again. Then it asks the model whether the reason makes
@@ -106,10 +106,10 @@ def report_page(data: dict, name: str) -> str:
     first = (f"all {len(shut)} explained leads" if set(places) == {1} else
              f"{places.get(1, 0)} of the {len(shut)} explained leads, and never lower than place {max(places)}")
     missed = len(fig["fitting_reasons_the_search_missed"]) or "none"
-    return page("Audit report: Quittance", f"""<section class="table-cloth"><h1>Audit report, {day(name).replace(" ", "&nbsp;")}</h1>
+    return page("Audit report: Quittance", f"""<section class="table-cloth"><h1>Audit report, {day(name)}</h1>
 <p class="says">Every number here was counted from the traces four agents left in Meko while they checked {ROWS} published records.</p>
 <dl class="figures"><div><dt>{len(shut)} of {len(leads):,}</dt><dd>leads have an ordinary explanation. The rest are still open.</dd></div>
-<div><dt>{reuse["seconds"]:.0f} seconds</dt><dd>to use a reason another agent sealed. Working one out took {each["seconds"]}.</dd></div>
+<div><dt>{reuse["seconds"]:.0f} seconds</dt><dd>to settle a lead with a sealed reason, down from {each["seconds"]} to work one out.</dd></div>
 <div><dt>{fig["replayed_the_same"]:,} of {fig["replayed"]:,}</dt><dd>decisions came out the same when their steps were followed again.</dd></div></dl></section>
 <div class="sheet report">
 <section class="wide"><h2>What each agent did</h2>
