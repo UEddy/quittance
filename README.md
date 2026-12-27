@@ -10,6 +10,11 @@ A lead is something to look into. It is never a claim of wrongdoing.
 **[Follow one decision from start to finish](https://quittance-liard.vercel.app/follow.html)** · [All the leads](https://quittance-liard.vercel.app/) ·
 [The audit report](https://quittance-liard.vercel.app/report.html)
 
+Canada is the example here, because it publishes every grant with its amendments. The idea works for any country that publishes its
+grants in that much detail. The code isn't ready for another one yet: the loader, the checks and the library of notes are written for
+Canada's file, so a new country needs its own loading, adjusted checks and its own sources. The shared memory stays as it is. Agents
+propose, seal, reuse and withdraw reasons the same way wherever the records come from.
+
 ![The front page: a question and its answer are the two halves of one tally stick](brand/front-page.png)
 
 ## What shared memory changed
