@@ -14,6 +14,7 @@ import psycopg
 from . import checks
 from .agents import Auditor, Reviewer
 from .memory import Meko, NoSharedMemory
+from .people import is_person, withhold
 from .reasons import Quittance
 
 CHECKS = ("grew_by_amendment", "went_quiet")
@@ -70,6 +71,11 @@ def main():
              "row_ids": on.lead.row_ids, "reviewed": on.lead.subject in reviewed, "raised_alone": off.raised,
              "raised_shared": on.raised, "why": on.why, "quittance": on.quittance, "case": on.case}
             for off, on in zip(alone, shared)]
+    with psycopg.connect(dsn, autocommit=True) as db:
+        people = {i for i, *who in db.execute(
+            "select row_id, recipient, recipient_type, owner_org from grants.rows where row_id = any(%s)",
+            (sorted({i for r in rows for i in r["row_ids"]}),)) if is_person(*who)}
+    rows = [withhold(r) if people & set(r["row_ids"]) else r for r in rows]
     a.out.parent.mkdir(parents=True, exist_ok=True)
     a.out.write_text(json.dumps({"quittances": kept, "leads": rows}, indent=1, ensure_ascii=False))
     for name in CHECKS:

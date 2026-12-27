@@ -1,0 +1,34 @@
+const field = document.getElementById("field");
+if (field) {
+  const tell = document.getElementById("tell");
+  const buttons = document.querySelectorAll(".switch button");
+  const set = (state) => {
+    field.classList.toggle("alone", state === "alone");
+    tell.textContent = state === "alone" ? tell.dataset.alone : tell.dataset.shared;
+    buttons.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.set === state)));
+  };
+  tell.setAttribute("aria-live", "polite");
+  buttons.forEach((b) => b.addEventListener("click", () => set(b.dataset.set)));
+}
+
+const find = document.getElementById("find");
+if (find) {
+  const rows = [...document.querySelectorAll(".list tbody tr")];
+  const words = rows.map((r) => r.cells[1].textContent.toLowerCase());
+  const more = document.getElementById("more");
+  let limit = 25;
+  const show = () => {
+    const { q, check, state } = Object.fromEntries(new FormData(find));
+    let found = 0;
+    rows.forEach((r, i) => {
+      const hit = words[i].includes(q.trim().toLowerCase()) && (!check || r.dataset.check === check) && (!state || r.dataset.state === state);
+      r.hidden = !hit || ++found > limit;
+    });
+    more.hidden = found <= limit;
+    more.textContent = found ? `Show more of the ${found} leads` : "";
+  };
+  find.addEventListener("submit", (e) => e.preventDefault());
+  find.addEventListener("input", () => { limit = 25; show(); });
+  more.addEventListener("click", () => { limit += 100; show(); });
+  show();
+}

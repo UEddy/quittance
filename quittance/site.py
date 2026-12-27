@@ -14,9 +14,11 @@ from urllib.parse import quote, urlparse
 import psycopg
 
 from .checks import CHECKS, REFUSED
+from .people import is_person, withheld
 from .reasons import NAME_RULES
 from .tally import mark, small, tally
 
+SITE = "https://quittance-liard.vercel.app"
 WEB = Path(__file__).parent.parent / "web"
 OPEN = {"grew_by_amendment": "Grew by amendment", "went_quiet": "Went quiet"}
 
@@ -51,7 +53,7 @@ def page(title: str, body: str, depth=0, kind="plain") -> str:
 <title>{escape(title)}</title>
 <meta name="description" content="Public grants, audited by agents that remember what has already been explained.">
 <meta property="og:title" content="{escape(title)}">
-<meta property="og:image" content="{up}share.png">
+<meta property="og:image" content="{SITE}/share.png">
 <link rel="icon" href="{up}mark.svg">
 <link rel="stylesheet" href="{up}style.css">
 </head>
@@ -243,7 +245,9 @@ a palm is $1 billion, a thumb $100 million, a little finger $10 million and a ba
 <div class="scroll"><table class="list"><thead><tr><td></td><th>Recipient</th><th>Check</th><th class="n">Value</th><th>State</th></tr></thead><tbody>{listing}</tbody></table></div>
 <button type="button" id="more" hidden>Show more leads</button></section>
 <section class="wide" id="limits"><h2>What these records can’t answer</h2>
-<p>Ask Quittance one of these and it says no, because the file holds nothing that could settle it.</p><dl class="refused">{refused}</dl></section>
+<p>Ask Quittance one of these and it says no, because the file holds nothing that could settle it.</p><dl class="refused">{refused}</dl>
+<p>Some grants are published under the name of the researcher who holds them. Those names are left out here: a lead is about the agreement,
+and its number leads to the published record.</p></section>
 </div>""", kind="front")
 
 
@@ -283,8 +287,9 @@ def build(data: dict, db, out: Path):
         shutil.copy(WEB / "share.png", out / "share.png")
     (out / "mark.svg").write_text(mark(64, cut="#23405a", back="#23405a").replace("<svg ", '<svg xmlns="http://www.w3.org/2000/svg" ', 1))
     wanted = sorted({i for r in data["leads"] for i in r["row_ids"]})
-    names = ("row_id", "owner_org", "ref_number", "recipient", "amendment", "starts_on", "ends_on", "value")
-    rows = {v[0]: {**dict(zip(names, v)), "starts_on": v[5] and v[5].isoformat(), "ends_on": v[6] and v[6].isoformat()}
+    names = ("row_id", "owner_org", "ref_number", "recipient", "amendment", "starts_on", "ends_on", "value", "recipient_type", "program")
+    rows = {v[0]: {**dict(zip(names, v)), "starts_on": v[5] and v[5].isoformat(), "ends_on": v[6] and v[6].isoformat(),
+                    "recipient": withheld(v[9]) if is_person(v[3], v[8], v[1]) else v[3]}
             for v in db.execute(f"select {', '.join(names)} from grants.rows where row_id = any(%s)", (wanted,))}
     (out / "index.html").write_text(index(data))
     (out / "reasons.html").write_text(reasons_page(data))
