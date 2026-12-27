@@ -308,6 +308,11 @@ def build(data: dict, results: Path, db, out: Path):
     (out / "index.html").write_text(index(data))
     (out / "reasons.html").write_text(reasons_page(data))
     (out / "follow.html").write_text(follow_page(data, rows))
+    (out / "404.html").write_text(page("Nothing here: Quittance", """<section class="table-cloth hero"><h1>There is nothing at this address</h1>
+<p class="says">A lead’s address changes when its records do, so an old one can stop working. Every lead is listed on the front page.</p>
+<p class="ways"><a class="go" href="/index.html#leads">See all the leads</a></p></section>""").replace('href="mark.svg"', 'href="/mark.svg"').replace(
+        'href="style.css"', 'href="/style.css"').replace('src="app.js"', 'src="/app.js"').replace('href="index.html', 'href="/index.html').replace(
+        'href="follow.html"', 'href="/follow.html"').replace('href="reasons.html"', 'href="/reasons.html"').replace('href="report.html"', 'href="/report.html"'))
     (out / "report.html").write_text(report_page(data, results.stem))
     for made in (results, results.with_suffix(".traces.jsonl"), results.with_suffix(".drill.json")):
         if made.exists():

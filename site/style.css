@@ -41,7 +41,7 @@ a:hover { text-decoration-thickness: .13em; }
 .figures { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.6rem clamp(2rem, 5vw, 5rem); margin: 2.6rem 0 0; max-width: none; }
 .figures dt { font-size: clamp(1.9rem, 3vw, 2.7rem); line-height: 1.1; color: #fff; padding-top: .9rem; border-top: 1px solid #5b7c96; }
 .figures dd { margin: .5rem 0 0; line-height: 1.4; text-wrap: balance; }
-.verdict { font-size: 1.55rem; font-weight: 600; margin: 1rem 0 0; color: #fff; }
+.verdict { max-width: none; font-size: 1.55rem; font-weight: 600; margin: 1rem 0 0; color: #fff; }
 
 .hero h1 { max-width: 27ch; font-size: clamp(2.3rem, 5vw, 4rem); }
 .hero > .ways { margin-top: 1.5rem; }
