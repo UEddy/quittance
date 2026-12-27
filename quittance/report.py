@@ -48,7 +48,7 @@ def trace_of(case: dict) -> dict:
 
 def thinking(cases: list) -> dict:
     """What it cost to think: how many questions, how many words of input and output, and how long."""
-    asked = [s for c in cases for s in c["turn"]["metadata"]["steps"] if s["kind"] == "think"]
+    asked = [s for c in cases for s in c["turn"]["metadata"]["steps"] if s["kind"] == "think" and "read" in s]  # one with no usable answer has no cost
     return {"questions": len(asked), "tokens_read": sum(s["read"] for s in asked), "tokens_written": sum(s["wrote"] for s in asked),
             "minutes": round(sum(s["model_ms"] for s in asked) / 60000, 1)}
 

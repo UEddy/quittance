@@ -97,7 +97,7 @@ def proof(evidence: list[str]) -> str:
     return "".join(f"<p>{source(e)}</p>" for e in evidence)
 
 
-def rows_table(rows: list[dict]) -> str:
+def rows_table(rows: list[dict], first=False) -> str:
     """The published rows, oldest first. A column that would say the same nothing on every row is left out."""
     rows = sorted(rows, key=lambda r: (r["starts_on"] or "", int(r["amendment"] or 0)))
     amended, ended = any(r["amendment"] for r in rows), any(r["ends_on"] for r in rows)
@@ -105,7 +105,7 @@ def rows_table(rows: list[dict]) -> str:
     for r in rows:
         link = f"https://search.open.canada.ca/grants/record/{quote(r['owner_org'])}%2C{quote(r['ref_number'])}%2Ccurrent"
         out.append(f"<tr><td class=\"record\"><a href=\"{link}\">{escape(r['ref_number'])}</a></td><td class=\"name\">{escape(r['recipient'] or '')}</td>"
-                   + (f"<td class=\"n amended\">{r['amendment'] or 'First version'}</td>" if amended else "")
+                   + (f"<td class=\"n amended\">{r['amendment'] or ('First version' if first else '')}</td>" if amended else "")
                    + f"<td class=\"n starts\">{day(r['starts_on'])}</td>"
                    + (f"<td class=\"n ends\">{day(r['ends_on']) if r['ends_on'] else 'Not given'}</td>" if ended else "")
                    + f"<td class=\"n value\">{money(r['value'], short=False)}</td></tr>")
@@ -120,7 +120,7 @@ def part(trace: dict, lead: dict, names: dict) -> str:
     about = f', on <a href="{other}.html">another lead, {escape(names[other])}</a>' if other else ""
     steps = steps_of(trace, dated)
     return (f'<div class="turn"><h3>{AGENT[trace["agent"]]}{about}</h3><p>{escape(steps[-1])}</p>'
-            f'<details><summary>How it got there, in {many(len(steps), "step")}</summary><ol>'
+            f'<details><summary>{many(len(steps), "step")}</summary><ol>'
             + "".join(f"<li>{escape(s)}</li>" for s in steps) + "</ol></details></div>")
 
 
@@ -161,14 +161,13 @@ def lead_page(lead: dict, quittances: dict, refused: dict, rows: list[dict], nam
 </div>
 <div class="sheet">
 {reason}
-<section class="trace wide"><h2>How it was decided</h2><div class="turns">{''.join(part(t, lead, names) for t in chain)}</div></section>
+<section class="trace wide"><h2>How it was decided</h2><div class="turns">{''.join(part(t, lead, names) for t in chain)}</div>
+<details class="all"><summary>All {many(sum(len(t['steps']) for t in chain), 'step')} as the agents kept them, with their times</summary>{''.join(raw(t) for t in chain)}</details></section>
 </div>
 <div class="sheet long">
-<section class="wide"><h2>Every step, as the agents kept it</h2>
-<details><summary>Show {many(sum(len(t['steps']) for t in chain), 'step')} with their times</summary>{''.join(raw(t) for t in chain)}</details></section>
 <section class="wide"><h2>The rows behind it</h2>
 <p>{shown}</p>
-{doubt}{rows_table(rows)}</section>
+{doubt}{rows_table(rows, lead["check"] == "grew_by_amendment")}</section>
 <section class="wide"><h2>Run it again</h2>
 <p>This is the exact query that raised the lead. No model touches it, so it gives the same lead until the records change.</p>
 <details><summary>Show the query</summary><pre><code>{escape(check.sql.strip())}</code></pre></details></section>
