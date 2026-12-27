@@ -120,6 +120,10 @@ All of this is counted from what the agents kept in Meko, in [`results/2026-12-2
 - **Answers used twice.** After each try, every sealed reason was read again by the AI model that helped write this code. It found two
   resting on the wrong source and one short name that could mean two bodies, so three checks were added and the run was repeated.
   Questions already answered word for word were not asked again. Each reused answer is marked `kept` in its trace, and the times given are what it first took.
+- **Repeated from the start.** The whole audit was run again in an empty datapack. It explained the same 34 leads. Meko's search doesn't
+  order passages in exactly the same way each time, so 18 of its 504 questions were new and went to the model. One program's reason was
+  written from a different note, and the sealer refused a fourth reason the first run never wrote. Both lists are in
+  [`results/2026-12-27.repeat.json`](results/2026-12-27.repeat.json).
 
 ## Try it in a few minutes
 
@@ -150,7 +154,8 @@ You need Python 3.11, Postgres 16, Meko and 10 GB of memory. The grants file is 
     python -m quittance.site results/2026-12-27.json site
 
 The run asked the model 519 questions, 146 minutes of thinking on four ordinary processor cores. To repeat it
-without the model, set `QUITTANCE_ANSWERS=results/2026-12-27.answers.jsonl` instead of `QUITTANCE_MODEL`. A question that isn't in that file is never guessed at.
+without the model, set `QUITTANCE_ANSWERS=results/2026-12-27.answers.jsonl` instead of `QUITTANCE_MODEL`. A question that isn't
+in that file is never guessed at, and a lead that needs one stays open. Run that way, it explained the same 34.
 
 To look into one decision:
 

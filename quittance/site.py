@@ -313,7 +313,7 @@ def build(data: dict, results: Path, db, out: Path):
         'href="style.css"', 'href="/style.css"').replace('src="app.js"', 'src="/app.js"').replace('href="index.html', 'href="/index.html').replace(
         'href="follow.html"', 'href="/follow.html"').replace('href="reasons.html"', 'href="/reasons.html"').replace('href="report.html"', 'href="/report.html"'))
     (out / "report.html").write_text(report_page(data, results.stem))
-    for made in (results, results.with_suffix(".traces.jsonl"), results.with_suffix(".drill.json")):
+    for made in (results, results.with_suffix(".traces.jsonl"), results.with_suffix(".drill.json"), results.with_suffix(".repeat.json")):
         if made.exists():
             shutil.copy(made, out / made.name)
     called = {r["lead"]: r["facts"]["recipient"] for r in data["leads"]}

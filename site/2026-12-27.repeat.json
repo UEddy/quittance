@@ -1,0 +1,323 @@
+{
+ "what": "The whole audit run a second time in an empty datapack. Questions asked word for word before used the kept answer, new ones went to the model.",
+ "leads": 1274,
+ "explained": [
+  {
+   "lead": "00ee4e7e3815",
+   "recipient": "OECD - Organisation for Economic Co-operation and Development",
+   "reason": "92cbffe4a0e8"
+  },
+  {
+   "lead": "0612d0cb075d",
+   "recipient": "IAEA - International Atomic Energy Agency",
+   "reason": "92cbffe4a0e8"
+  },
+  {
+   "lead": "18af9a7e2da6",
+   "recipient": "Workforce Development Board Windsor Essex",
+   "reason": "cb20bf275cc8"
+  },
+  {
+   "lead": "1e4230e20d3c",
+   "recipient": "United Nations Multidimentional",
+   "reason": "ef826b7b82f9"
+  },
+  {
+   "lead": "24134584597b",
+   "recipient": "M.O.S.A.I.C. Multi-Lingual Orientation Service Association for Immigrant Communities",
+   "reason": "cb20bf275cc8"
+  },
+  {
+   "lead": "25d6f6c11c87",
+   "recipient": "Doctors Without Borders Canada",
+   "reason": "311e2105b1ba"
+  },
+  {
+   "lead": "2721382b7be9",
+   "recipient": "Sioux Lookout Area Aboriginal Employment & Training Initiatives",
+   "reason": "27efb6796e87"
+  },
+  {
+   "lead": "2cefd37743e5",
+   "recipient": "Food Processing Skills Canada",
+   "reason": "00cd85fab82e"
+  },
+  {
+   "lead": "2f1e4c9cb186",
+   "recipient": "Calgary Catholic Immigration Society",
+   "reason": "cb20bf275cc8"
+  },
+  {
+   "lead": "39bf2d89116e",
+   "recipient": "Global Fund to Fight AIDS, Tuberculosis & Malaria",
+   "reason": "ef826b7b82f9"
+  },
+  {
+   "lead": "3a29a867b027",
+   "recipient": "United Nations Org. Stabilization",
+   "reason": "ef826b7b82f9"
+  },
+  {
+   "lead": "3c625b6e15a6",
+   "recipient": "UN Support to the African Union",
+   "reason": "ef826b7b82f9"
+  },
+  {
+   "lead": "4583241bab2f",
+   "recipient": "Cultural Human Resources Council",
+   "reason": "00cd85fab82e"
+  },
+  {
+   "lead": "4f9c2c60c5bb",
+   "recipient": "International Organization for Migration -IOM",
+   "reason": "88a237c07124"
+  },
+  {
+   "lead": "54334bf76a04",
+   "recipient": "DIVERSEcity Community Resources Society",
+   "reason": "cb20bf275cc8"
+  },
+  {
+   "lead": "56049b846535",
+   "recipient": "The Mining Industry Human Resources Council",
+   "reason": "00cd85fab82e"
+  },
+  {
+   "lead": "580515ce7906",
+   "recipient": "Technation Canada",
+   "reason": "00cd85fab82e"
+  },
+  {
+   "lead": "60cfc3d8779a",
+   "recipient": "IPPF - International Planned Parenthood Federation",
+   "reason": "92cbffe4a0e8"
+  },
+  {
+   "lead": "6b51960401d6",
+   "recipient": "Sept-Îles Port Authority",
+   "reason": "b43f942800bf"
+  },
+  {
+   "lead": "6ba1668bdd1a",
+   "recipient": "Polycultural Immigrant and Community Services",
+   "reason": "cb20bf275cc8"
+  },
+  {
+   "lead": "755d4b1a6c39",
+   "recipient": "Asian Development Bank",
+   "reason": "ef826b7b82f9"
+  },
+  {
+   "lead": "967b5fd838a0",
+   "recipient": "Electricity Human Resources Canada",
+   "reason": "00cd85fab82e"
+  },
+  {
+   "lead": "96c0f02a31cf",
+   "recipient": "Immigrant Québec",
+   "reason": "cb20bf275cc8"
+  },
+  {
+   "lead": "987597f74b8a",
+   "recipient": "Canadian Tourism Human Resource Council",
+   "reason": "00cd85fab82e"
+  },
+  {
+   "lead": "98fa7b3ced82",
+   "recipient": "Environmental Careers Organization of Canada (ECO Canada)",
+   "reason": "faedd3929d54"
+  },
+  {
+   "lead": "aabbd9191645",
+   "recipient": "Information and Communications Technology Council (ICTC) of Canada Inc.",
+   "reason": "00cd85fab82e"
+  },
+  {
+   "lead": "ac67aa83f0cf",
+   "recipient": "The Ontario Chamber of Commerce",
+   "reason": "00cd85fab82e"
+  },
+  {
+   "lead": "b69e49efc615",
+   "recipient": "MAG - Mines Advisory Group",
+   "reason": "92cbffe4a0e8"
+  },
+  {
+   "lead": "c1006d9535ff",
+   "recipient": "Environmental Careers Organization of Canada",
+   "reason": "00cd85fab82e"
+  },
+  {
+   "lead": "cd5570bc16fc",
+   "recipient": "TNO-The Neighbourhood Organization",
+   "reason": "cb20bf275cc8"
+  },
+  {
+   "lead": "d7ee13cc7e1a",
+   "recipient": "WTO - World Trade Organization",
+   "reason": "92cbffe4a0e8"
+  },
+  {
+   "lead": "e68432c85daf",
+   "recipient": "Atlantic Region Association of Immigrant Serving Agencies",
+   "reason": "cb20bf275cc8"
+  },
+  {
+   "lead": "e9899cdb55f5",
+   "recipient": "S.U.C.C.E.S.S.",
+   "reason": "cb20bf275cc8"
+  },
+  {
+   "lead": "f24454f0b32d",
+   "recipient": "NATO – North Atlantic Treaty Organization",
+   "reason": "ad588b46131f"
+  }
+ ],
+ "sealed": [
+  {
+   "id": "00cd85fab82e",
+   "because": "The Student Work Placement program extended existing agreements to provide more work opportunities starting in the Summer 2025 academic semester.",
+   "rests_on": [
+    "CASA’s report: Learning and Earning: Improving Student Employment Pathways in Canadian Post-Secondary Education, 2025-06-18: https://search.open.canada.ca/qpnotes/record/esdc-edsc%2CFCY_JUN2025_008",
+    "“The 26 agreements (24 funding recipients) have been extended to support the delivery of 40,000 WIL opportunities starting in the Summer 2025 academic semester.”"
+   ],
+   "sealer": "The reason accurately reflects the information provided in the report regarding the Student Work Placement program."
+  },
+  {
+   "id": "92cbffe4a0e8",
+   "because": "The department previously included an acronym followed by a dash before the full name, but now uses only the full name.",
+   "rests_on": [
+    "Published as 'IAEA - International Atomic Energy Agency', now as 'International Atomic Energy Agency'",
+    "Published as 'IDRC - International Development Research Centre', now as 'International Development Research  Centre'",
+    "Published as 'MAG - Mines Advisory Group', now as 'MINES ADVISORY GROUP'",
+    "Published as 'IPPF - International Planned Parenthood Federation', now as 'International Planned Parenthood  Federation'",
+    "Published as 'OECD - Organisation for Economic Co-operation and Development', now as 'Organisation for Economic Co-operation  and Development'",
+    "Published as 'COL - Commonwealth of Learning', now as 'Commonwealth of Learning'",
+    "Published as 'WTO - World Trade Organization', now as 'World Trade Organization'",
+    "Published as 'IISD - International Institute for', now as 'The International Institute for'"
+   ],
+   "sealer": "The evidence consistently shows a transition from an acronym-prefixed name to a standalone name for the same entities."
+  },
+  {
+   "id": "ad588b46131f",
+   "because": "'NATO – North Atlantic Treaty Organization' is now published as 'NORTH ATLANTIC TREATY ORGANIZATION  (NATO HEADQUARTERS)'. The names refer to the same international body and the change in program name does not indicate a different entity.",
+   "rests_on": [
+    "Published as 'NATO – North Atlantic Treaty Organization' until 2019-03-25, by Global Affairs Canada",
+    "Published as 'NORTH ATLANTIC TREATY ORGANIZATION  (NATO HEADQUARTERS)' from 2024-11-26 to 2026-03-16, by Global Affairs Canada"
+   ],
+   "sealer": "The names refer to the same entity and the change is a naming convention update, not a different organization."
+  },
+  {
+   "id": "311e2105b1ba",
+   "because": "'Doctors Without Borders Canada' is now published as 'Médecins sans frontières/'. The names are direct translations of each other.",
+   "rests_on": [
+    "Published as 'Doctors Without Borders Canada' until 2023-03-10, by Global Affairs Canada",
+    "Published as 'Médecins sans frontières/' from 2024-03-25 to 2024-03-25, by Global Affairs Canada"
+   ],
+   "sealer": "The names are direct translations of the same entity."
+  },
+  {
+   "id": "ef826b7b82f9",
+   "because": "The department previously used truncated names and now uses the full, specific names of the same organizations.",
+   "rests_on": [
+    "Published as 'United Nations Multidimentional', now as 'United Nations Multidimentional  Intergrated Stabilization Mission in the Central African Republic'",
+    "Published as 'Global Fund to Fight AIDS,', now as 'Global Fund to Fight AIDS,  Tuberculosis & Malaria Global Health Campus'",
+    "Published as 'Global Fund to Fight AIDS, Tuberculosis & Malaria', now as 'Global Fund to Fight AIDS,  Tuberculosis & Malaria Global Health Campus'",
+    "Published as 'International Bureau for', now as 'International Bureau for Children'sRights/Bureau international desdroits des enfants'",
+    "Published as 'United Nations Org. Stabilization', now as 'United Nations Org. Stabilization  Mission in the DR Congo'",
+    "Published as 'UN Support to the African Union', now as 'UN Support to the African Union  Mission in Somalia'",
+    "Published as 'Asian Development Bank', now as 'Asian Development Bank  Publications Unit External Relatio'",
+    "Published as 'HealthBridge Foundation of Canada', now as 'HealthBridge Foundation of Canada   FORMERLY PATH CANADA'"
+   ],
+   "sealer": "The evidence consistently shows the same entities being updated from short descriptors to their full official titles."
+  },
+  {
+   "id": "27efb6796e87",
+   "because": "'Sioux Lookout Area Aboriginal Employment & Training Initiatives' is now published as 'SIOUX LOOKOUT AREA ABORIGINAL EMPLOYMENT & TRAINING INITIATIVES ORGANIZATION'. The names are identical except for the addition of a common descriptive word.",
+   "rests_on": [
+    "Published as 'Sioux Lookout Area Aboriginal Employment & Training Initiatives' until 2023-01-26, by Employment and Social Development Canada",
+    "Published as 'SIOUX LOOKOUT AREA ABORIGINAL EMPLOYMENT & TRAINING INITIATIVES ORGANIZATION' from 2024-04-01 to 2024-06-01, by Crown-Indigenous Relations and Northern Affairs Canada, Indigenous Services Canada"
+   ],
+   "sealer": "The addition of a common descriptive word does not indicate a different entity."
+  },
+  {
+   "id": "b43f942800bf",
+   "because": "'Sept-Îles Port Authority' is now published as 'Port Authority of Sept-Îles'. The names refer to the same geographic entity and functional role.",
+   "rests_on": [
+    "Published as 'Sept-Îles Port Authority' until 2020-02-27, by Transport Canada",
+    "Published as 'Port Authority of Sept-Îles' from 2024-07-25 to 2024-07-25, by Transport Canada"
+   ],
+   "sealer": "The names are clearly variations of the same entity."
+  },
+  {
+   "id": "faedd3929d54",
+   "because": "'Environmental Careers Organization of Canada (ECO Canada)' is now published as 'ECO Canada (Environmental Careers Organization)'. The names are functionally identical and refer to the same entity.",
+   "rests_on": [
+    "Published as 'Environmental Careers Organization of Canada (ECO Canada)' until 2023-06-16, by Environment and Climate Change Canada",
+    "Published as 'ECO Canada (Environmental Careers Organization)' from 2025-08-15 to 2025-08-15, by Employment and Social Development Canada"
+   ],
+   "sealer": "The names are functionally identical and the records confirm they refer to the same entity."
+  },
+  {
+   "id": "88a237c07124",
+   "because": "'International Organization for Migration -IOM' is now published as 'Organisation Internationale Pour Les Migrations'. The names are direct translations of each other.",
+   "rests_on": [
+    "Published as 'International Organization for Migration -IOM' until 2020-10-18, by Immigration, Refugees and Citizenship Canada",
+    "Published as 'Organisation Internationale Pour Les Migrations' from 2019-01-01 to 2025-01-31, by Immigration, Refugees and Citizenship Canada"
+   ],
+   "sealer": "The evidence clearly shows a name change for the same organization within the same department."
+  },
+  {
+   "id": "cb20bf275cc8",
+   "because": "The program received new funding to continue its operations for the 2026 to 2027 fiscal period.",
+   "rests_on": [
+    "Overview — Tabling of the Supplementary Estimates (A) for Fiscal Year Ending March 31, 2027, 2026-05-28: https://search.open.canada.ca/qpnotes/record/esdc-edsc%2CPA-SUPPSA-202627-01",
+    "“A 2026 off-cycle decision from the Department of Finance earmarked in the fiscal framework $20.5 million (including EBP) to renew the Migrant Worker Support Program (MWSP) for 2026 to 2027.”"
+   ],
+   "sealer": "The reason accurately reflects the text provided for the specific program."
+  }
+ ],
+ "refused": [
+  {
+   "id": "ecc0e9fe0aca",
+   "because": "The department previously used truncated corporate names and now uses the full legal entity names.",
+   "rests_on": [
+    "Published as 'SUNCOR ENERGY PRODUCTS INC.', now as 'SUNCOR ENERGY PRODUCTS PARTNERSHIP'",
+    "Published as 'SUNCOR ENERGY PRODUCTS INC', now as 'SUNCOR ENERGY PRODUCTS PARTNERSHIP'",
+    "Published as 'ENVIRONMENTAL CAREERS ORGANIZATION', now as 'ENVIRONMENTAL CAREERS ORGANIZATION OF CANADA'",
+    "Published as 'SUNCOR ENERGY INC', now as 'SUNCOR ENERGY PRODUCTS PARTNERSHIP'",
+    "Published as 'MAPLE LEAF FOODS INC', now as 'MAPLE LEAF FOODS INC. LES ALIMENTS MAPLE LEAF INC.'"
+   ],
+   "sealer": "The evidence shows multiple distinct organizations being conflated as single entities."
+  },
+  {
+   "id": "d9015a2f5506",
+   "because": "The government provided additional funding to extend the duration of the Racialized Newcomer Women Pilot.",
+   "rests_on": [
+    "Settlement Services, 2021-05-27: https://search.open.canada.ca/qpnotes/record/cic%2CIRCC-2021-QP-00002",
+    "“Budget 2021 announced a $15 million extension to the Racialized Newcomer Women Pilot to support newcomer women facing barriers to employment.”"
+   ],
+   "sealer": "The evidence describes a general government pilot, not the specific project run by SRDC."
+  },
+  {
+   "id": "22e93e73508f",
+   "because": "The program's grant and contribution budget was increased for the 2022–2023 period.",
+   "rests_on": [
+    "Tabling of the 2022–2023 Supplementary Estimates (B), 2022-11-09: https://search.open.canada.ca/qpnotes/record/ced-dec%2CDEC-2022-QP-00032",
+    "“Canada Economic Development for Quebec Regions’ 2022–2023 grant and contribution budget increased from $534.8 million to $661.3 million, for a total budget of $714.3 million, including the operating budget.”"
+   ],
+   "sealer": "The evidence refers to 'Canada Economic Development for Quebec Regions', not 'The Quebec Economic Development Program (QEDP)'."
+  },
+  {
+   "id": "c292581ca1e9",
+   "because": "The program extended existing agreements to provide more work-integrated learning opportunities.",
+   "rests_on": [
+    "Employment and Skills Support for Canada’s Youth, 2025-11-17: https://search.open.canada.ca/qpnotes/record/esdc-edsc%2CFCY_002_20260105",
+    "“The 26 agreements (24 funding recipients) have been extended to support the delivery of 40,000 work-integrated learning opportunities, which began in the Summer 2025 academic semester.”"
+   ],
+   "sealer": "The reason uses information from one program to describe a different program."
+  }
+ ],
+ "questions": 504,
+ "asked_for_the_first_time": 18
+}

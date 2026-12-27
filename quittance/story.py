@@ -100,6 +100,10 @@ def report_page(data: dict, name: str) -> str:
     drilled = (f"<p>In a separate copy of this audit, one reason was withdrawn to see what would follow. The traces named the {drill['rested_on_it']} "
                f"decisions that rested on it. Only those were made again, and {drill['raised_again']} came back as open leads. "
                f"<a href=\"{name}.drill.json\">Both answers are kept, before and after</a>.</p>") if drill else ""
+    again = data.get("repeat")
+    same = again and {r["lead"] for r in again["explained"]} == {r["lead"] for r in shut}
+    repeated = (f"<p>The whole audit was also run again from an empty memory. It explained the same {len(shut)} leads. "
+                f"<a href=\"{name}.repeat.json\">Its reasons are kept too</a>.</p>") if same else ""
     each, reuse = fig["per_investigation"], fig["per_reuse"]
     spared = sum(bool(t.get("covered_by")) for r in leads for t in r["traces"])
     n = fig["passed_the_records_and_judged_wrong"]
@@ -138,7 +142,7 @@ the source. {judged}</p>
 <section><h2>Do the traces hold up?</h2>
 <p>Each of the second auditor’s {fig["replayed"]:,} decisions was made again by following its recorded steps, with every test repeated on the
 records. {fig["replayed_the_same"]:,} came out the same.</p>
-{drilled}</section>
+{repeated}{drilled}</section>
 <section class="wide"><h2>What this report rests on</h2>
 <p>The investigator read {sum(r["investigated"] for r in leads)} leads, chosen by rule: {how[:1].lower() + how[1:]} It thinks with Gemma 4 12B, a language model running on the same
 computer. No real auditor made or checked these decisions, and no organization named here was contacted.</p>

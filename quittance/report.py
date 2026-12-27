@@ -155,8 +155,8 @@ def load(path: Path) -> dict:
         r["traces"] = [traces[c] for c in r["traces"]]
     for q in (*data["quittances"].values(), *data["refused"].values()):
         q["trace"], q["seal"] = traces[q["trace"]], traces[q["seal"]]
-    drill = path.with_suffix(".drill.json")
-    return data | ({"drill": json.loads(drill.read_text())} if drill.exists() else {})
+    beside = {kind: path.with_suffix(f".{kind}.json") for kind in ("drill", "repeat")}
+    return data | {kind: json.loads(p.read_text()) for kind, p in beside.items() if p.exists()}
 
 
 def main():
