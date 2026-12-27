@@ -1,4 +1,5 @@
 """Draws the share image and the video's title card as SVG. Run: python brand/draw.py"""
+import re
 import sys
 from pathlib import Path
 
@@ -16,7 +17,8 @@ def cloth(width, height, step):
 
 def stick(x, y, width, *args, **kw):
     drawn = tally(*args, **kw)
-    return drawn.replace('class="tally"', f'x="{x}" y="{y}" width="{width}" height="{width * 110 / 1060:.0f}"', 1)
+    _, _, wide, high = map(float, re.search(r'viewBox="([^"]+)"', drawn)[1].split())
+    return drawn.replace('class="tally"', f'x="{x}" y="{y}" width="{width}" height="{width * high / wide:.0f}"', 1)
 
 
 def words(x, y, size, text, fill="#fff", weight=600, style="normal"):
@@ -30,7 +32,7 @@ def svg(width, height, body):
 
 share = svg(1200, 630, cloth(1200, 630, 150) + words(70, 190, 150, "Quittance")
             + words(76, 262, 40, "Explain a false alarm once, and the next auditor won’t chase it", CHALK, 400)
-            + stick(66, 330, 1090, 566_100_000, "share-a", False) + stick(66, 472, 1090, 566_100_000, "share-a", True))
+            + stick(70, 330, 1060, 28_600_000, "d7ee13cc7e1a", False) + stick(70, 480, 1060, 28_600_000, "d7ee13cc7e1a", True))
 title = svg(1920, 1080, cloth(1920, 1080, 270) + stick(-160, 150, 2240, 1_894_400_000, "title", True)
             + words(128, 690, 300, "Quittance") + words(142, 800, 62, "Public grants, audited by agents that remember", CHALK, 400)
             + words(142, 876, 62, "what has already been explained", CHALK, 400))
