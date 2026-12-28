@@ -18,7 +18,7 @@ against {place.shelf} the agency had printed. They explained {explained} of {len
 <ul><li><b>The records.</b> USAspending, not Canada’s file. Each row holds only the money it added, so the total on any day is worked out.</li>
 <li><b>The question.</b> American grants are paid a year at a time, as planned from the start. So the check asks which grants were kept going
 after the day they were first due to end, and how much more they were given.</li>
-<li><b>The sources.</b> Notices the agency printed in the Federal Register, in place of notes to a minister.</li>
+<li><b>The sources.</b> The agency’s summaries of its notices in the Federal Register, in place of notes to a minister.</li>
 <li><b>The words</b> the agents are given about all three.</li></ul></section>
 <section><h2>What stayed as it was</h2>
 <p>The agents, the language model and the shared memory. A reason is still proposed by one agent, attacked by another, sealed in Meko and
@@ -30,6 +30,7 @@ memory of its own.</p>
 <section class="wide"><h2>What this can’t show</h2>
 <p>This is one agency, so an organization that disappears from its list may have moved to another agency’s. Quittance refuses to say who
 went quiet here, and only one of its two checks was run.</p>
-<p>{REFUSED["sole_source"].replace("The file", "The file loaded here")} Many of these grants grew because the same organization won the next
-round under the same grant number. The notices don’t say so, and those leads stay open.</p></section>
+<p>{REFUSED["sole_source"].replace("The file", "The file loaded here")}</p>
+<p>The agents read the agency’s own summary of each notice, not the full notice, which can list the grants it covers. When the summary
+gives neither a number nor a length of time, there is nothing to hold against the records, and the lead stays open.</p></section>
 </div>""", kind="us")
