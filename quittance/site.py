@@ -268,14 +268,15 @@ the agents took and the query that raised it.</li>
 <section class="wide" id="run"><h2>Run it on your own machine</h2>
 <div class="two"><div><p>Start with one recorded decision. From a copy of the code, this needs only Python 3.11 or later.</p>
 <pre><code>pip install -e .
-quittance explain results/2026-12-27.json d7ee13cc7e1a</code></pre></div>
+quittance explain results/2026-12-27.json d7ee13cc7e1a</code></pre>
+<p>It prints every step the agents took on the World Trade Organization’s funding, in order.</p></div>
 <div><p>Then run a small audit on 957 real rows. It needs an empty Postgres database and Meko running, but no model, because the model’s
 answers come with the sample.</p>
 <pre><code>export DATABASE_URL=postgresql://localhost/a_new_database
 export MEKO_TOKEN=$(meko token)
-sh sample/run.sh</code></pre></div></div>
+sh sample/run.sh</code></pre>
 <p>It raises 21 leads, writes and seals six reasons, then audits again with them. 10 leads are still open at the end. The README has the
-steps for all """ + ROWS + """ rows.</p></section>"""
+steps for all """ + ROWS + """ rows.</p></div></div></section>"""
 
 ASKED = {"sole_source": "Was this awarded without a competition?", "shared_directors": "Do these organizations share directors?",
          "money_loops": "Did the money come back around?", "results_delivered": "Did the project deliver?"}

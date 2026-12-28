@@ -103,7 +103,8 @@ a:hover { text-decoration-thickness: .13em; }
 .sheet .after { margin-top: 1rem; }
 .two { display: grid; grid-template-columns: 1fr 1fr; gap: 1.6rem clamp(2rem, 6vw, 6rem); }
 .two > * { min-width: 0; display: flex; flex-direction: column; }
-.two pre { margin: auto 0 1.4rem; }
+.two pre { flex: 1; margin: 0 0 1rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+section[id] { scroll-margin-top: 1.5rem; }
 blockquote { margin: 0 0 1.1rem; font-style: italic; font-size: 1.35rem; line-height: 1.38; max-width: 34rem; }
 dl { margin: 0 0 1rem; max-width: 42rem; }
 dt { font-weight: 600; }
@@ -188,6 +189,7 @@ footer p:last-child { margin: 0; }
   .bar nav { margin: 0; display: flex; justify-content: space-between; gap: .3rem; max-width: 25rem; }
   .bar nav a + a { margin-left: 0; }
   .two { display: block; }
+  .two > div + div { margin-top: 1.8rem; }
   .count h2 { min-height: 0; }
   .sides { display: block; }
   .sides section + section { margin-top: 2.6rem; }
