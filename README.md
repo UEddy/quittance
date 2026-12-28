@@ -10,12 +10,59 @@ A lead is something to look into. It is never a claim of wrongdoing.
 **[Follow one decision from start to finish](https://quittance-liard.vercel.app/follow.html)** · [All the leads](https://quittance-liard.vercel.app/) ·
 [The audit report](https://quittance-liard.vercel.app/report.html)
 
-Canada is the example here, because it publishes every grant with its amendments. The idea works for any country that publishes its
-grants in that much detail. The code isn't ready for another one yet: the loader, the checks and the library of notes are written for
-Canada's file, so a new country needs its own loading, adjusted checks and its own sources. The shared memory stays as it is. Agents
-propose, seal, reuse and withdraw reasons the same way wherever the records come from.
-
 ![The front page: a question and its answer are the two halves of one tally stick](brand/front-page.png)
+
+## The core idea
+
+A check on public spending raises the same false alarms every time it runs. An organization that only changed its name looks like one that
+vanished. A program that pays by extending its agreements looks like one whose costs ran away. Somebody finds the ordinary explanation,
+it stays in their notes, and the next audit starts over.
+
+Quittance keeps the explanation. One agent finds it in a published source, and another tries to fault it before it is sealed. From then
+on any agent can use it, as long as it holds on the records of its own lead. What builds up is a shelf of reasons, each with its source,
+and a shorter list of leads that still need a person.
+
+## Who it's for
+
+- **Audit offices and internal auditors**, who have to show why a flagged payment was dropped, not only that it was.
+- **Departments and foundations that give grants**, who want to know what an auditor will ask before the auditor asks it.
+- **Journalists and watchdog groups**, who work from the same public files with far fewer people.
+
+It isn't for deciding that somebody did wrong. It clears what a published source can explain, and leaves the rest to a person.
+
+## Why Canada is the example
+
+Canada's file has what the idea needs:
+
+- **It publishes the changes.** An amendment is a row of its own beside the original, so growth and silence can both be seen. 343,171 of
+  the 1,383,317 rows are amendments.
+- **It is one file.** 51 departments and agencies report into it. It is free, needs no account and has an open licence.
+- **The explanations are public too.** Departments publish the notes that brief their ministers, and the investigator reads 7,686 of them.
+- **It is as untidy as real records are.** Names change, numbers are reused and some totals are partial. A reason has to survive that.
+
+## Using it in another country
+
+The idea works for any country that publishes its grants with their amendments. The code runs only on Canada's file today. Five parts of
+it are written for Canada:
+
+| Part | Where | What a new country needs |
+|---|---|---|
+| Getting the file | [`fetch.py`](quittance/fetch.py), [`load.py`](quittance/load.py) | Its own download, with its columns matched to the 22 used here. Six of them are required |
+| Reading the records | [`schema.sql`](sql/schema.sql) | Its own rules for joining amendments, for telling a total from a change, and for spotting a bad business number |
+| The checks | [`sql/checks`](sql/checks) | The same questions, with thresholds in its own currency and its own codes for companies and non-profits |
+| The sources | [`library.py`](quittance/library.py) | Published documents that say what its programs do, such as budget papers or briefing notes |
+| The wording | [`investigate.py`](quittance/investigate.py), [`agents.py`](quittance/agents.py), the pages | The country's name in the prompts, its own rule for hiding the names of private people, and its habits in writing names |
+
+The rest carries over: the cases, the proposing and sealing, the test on each lead, withdrawing a reason, and replaying or resuming a run.
+Each country gets a datapack of its own, because a sealed reason names a program, a department or an organization there and means nothing elsewhere.
+
+Three countries whose documentation we have read, but whose files we haven't loaded:
+
+| Country | What it publishes | How well it fits |
+|---|---|---|
+| United States | [USAspending](https://api.usaspending.gov/api/v2/references/glossary/) counts the first award and each later change as separate transactions, with a number for the change | Closest to Canada. Both checks should apply |
+| Australia | GrantConnect records [each variation as a new entry](https://www.anao.gov.au/work/information/australian-government-grants-reporting) linked to the first award | Both checks should apply. Some awards start at a nominal $1.10, a false alarm that one sealed reason might settle |
+| United Kingdom | Grants shared in the [360Giving standard](https://standard.threesixtygiving.org/en/latest/technical/reference/) have a recipient, an amount and dates, but no field for earlier versions | Only the check for organizations that went quiet, unless each release is kept and compared with the last |
 
 ## What shared memory changed
 
@@ -193,6 +240,20 @@ To look into one decision:
 
 Whether a contract was competed, whether organizations share directors, whether money came back around, and whether a
 project delivered. The file holds nothing that could settle these, so Quittance refuses them.
+
+## Business model
+
+This is a plan. Quittance has no customers yet and no price has been tested.
+
+- **Free to run yourself.** The code, the checks and the reasons sealed for public files, for anyone who works from public records.
+- **Paid by the year: a hosted service** for audit offices and departments that give grants. It would load each new release, run the
+  audit again, keep their own reasons private, and hand over the trace behind every lead that was dropped.
+- **Paid once: setting up a new country or funder.** That is the work in the table above: loading, rules, checks and sources.
+
+The running cost is mostly the model's time. It is an open model on an ordinary computer, so no question carries a fee, and using a sealed
+reason took about a quarter of the time of working one out. The longer an office uses it, the more of its leads should already have a
+reason. That still has to be shown, along with two other things: that working auditors agree with the sealed reasons, and that a second
+country can be added without touching the shared memory.
 
 ## Whose decisions these are
 
