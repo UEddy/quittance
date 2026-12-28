@@ -8,11 +8,12 @@ import re
 import shutil
 from html import escape
 from pathlib import Path
-from urllib.parse import quote, urlparse
+from urllib.parse import urlparse
 
 import psycopg
 
 from .checks import CHECKS, REFUSED
+from .country import here
 from .people import is_person, withheld
 from .reasons import NAME_RULES
 from .page import OPEN, ROWS, dated, day, money, page
@@ -103,7 +104,7 @@ def rows_table(rows: list[dict], first=False) -> str:
     amended, ended = any(r["amendment"] for r in rows), any(r["ends_on"] for r in rows)
     out = []
     for r in rows:
-        link = f"https://search.open.canada.ca/grants/record/{quote(r['owner_org'])}%2C{quote(r['ref_number'])}%2Ccurrent"
+        link = here().record(r)
         out.append(f"<tr><td class=\"record\"><a href=\"{link}\">{escape(r['ref_number'])}</a></td><td class=\"name\">{escape(r['recipient'] or '')}</td>"
                    + (f"<td class=\"n amended\">{r['amendment'] or ('First version' if first else '')}</td>" if amended else "")
                    + f"<td class=\"n starts\">{day(r['starts_on'])}</td>"

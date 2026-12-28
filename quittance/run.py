@@ -18,8 +18,9 @@ from pathlib import Path
 
 import psycopg
 
-from . import checks, library
+from . import checks
 from .agents import Auditor, Decision, Sealer
+from .country import here
 from .investigate import Investigator, could_be_longer
 from .memory import Meko
 from .model import Model
@@ -28,7 +29,6 @@ from .people import is_person
 from .reasons import read
 from .trace import same_lead
 
-CHECKS = ("grew_by_amendment", "went_quiet")
 LARGEST, BUSY = 40, 3
 HOW_CHOSEN = (f"Of the leads that an extension or a new name could explain, the {LARGEST} largest from each check, and the largest "
               f"in every program that had {BUSY} or more. Leads about a grant to one named person were left out.")
@@ -130,12 +130,12 @@ def main():
     p.add_argument("--keep-answers", type=Path, help="write every answer of the model to this file, to repeat the run without it")
     p.add_argument("--read", type=int, help="stop the investigator after this many leads")
     a = p.parse_args()
-    dsn, meko = os.environ["DATABASE_URL"], Meko()
+    dsn, meko, place = os.environ["DATABASE_URL"], Meko(), here()
     if not meko.datapack:
         sys.exit("Set MEKO_DATAPACK_ID, so this run is kept in a datapack of its own.")
     model = None if a.without_model else Model(keep=a.keep_answers)
     with psycopg.connect(dsn, autocommit=True) as db:
-        leads = [lead for name in CHECKS for lead in checks.run(db, name)]
+        leads = [lead for name in place.checks for lead in checks.run(db, name)]
         read_these = chosen(leads, db)[:a.read]
         print(f"{len(leads)} leads, {len(read_these)} to investigate", flush=True)
         done = sum(bool(c["message_count"]) for c in meko.cases(a.run) if c["agent_id"] != "runner")
@@ -149,7 +149,7 @@ def main():
         finish("auditor-1", audit(leads, meko, "auditor-1", a.run, dsn))
         if model:
             shelf = Meko(datapack=os.environ["MEKO_LIBRARY_ID"])
-            notes = {library.key(n): n for n in library.fetch(a.notes)}
+            notes = {place.sources.key(n): n for n in place.sources.fetch(a.notes)}
             later = LaterNames(db, next(x for x in leads if x.check == "went_quiet").facts["cutoff"])
             investigator = Investigator("investigator", db, meko, a.run, model, shelf, notes, later)
             sealer = Sealer("sealer", meko, a.run, model, shelf)

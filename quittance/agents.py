@@ -2,17 +2,18 @@
 from dataclasses import dataclass
 
 from . import checks
+from .country import here
 from .model import NoAnswer
 from .reasons import MARK, WITHDRAWN, Quittance, fits, read, withdrawal_text, withdrawn_ids
 from .thinking import TEXT, Thinker, covers, describe, quoted_in, shape
 from .trace import Trace
 
 AUDITOR = (
-    "You are an auditor of Canadian government grants. A fixed check raised a lead, and shared memory holds a reason that "
+    "You are an auditor of {grants}. A fixed check raised a lead, and shared memory holds a reason that "
     "another agent wrote while looking at a different lead. Decide whether that reason really explains this one. Dropping a "
     "lead for the wrong reason hides a real problem. Keep every answer to one or two short sentences.")
 SEALER = (
-    "You are the sealer on an audit of Canadian government grants. Another agent has written a reason for dropping a lead, and "
+    "You are the sealer on an audit of {grants}. Another agent has written a reason for dropping a lead, and "
     "once you seal it every other agent will rely on it. You look at the evidence yourself and decide whether a careful person "
     "would accept it. Two mistakes matter: treating two different organizations as one, and using what a note says about one "
     "program for another. Small slips of spelling or punctuation, a missing 'The', and names cut short by the records don't "
@@ -95,7 +96,7 @@ class Agent(Thinker):
                  + "\n".join(f"- {e}" for e in quittance.evidence[:4])
                  + ("" if quittance.program else f"\n\nTested on this lead: {shown}") + f"\n\n{settled}")
         try:
-            return self.think(trace, "whether the reason explains this lead", AUDITOR, asked, EXPLAINS, 300, quittance=quittance.id)
+            return self.think(trace, "whether the reason explains this lead", AUDITOR.format(grants=here().grants), asked, EXPLAINS, 300, quittance=quittance.id)
         except NoAnswer as error:
             return {"explains_this_lead": False, "why": str(error)}
 
@@ -140,7 +141,7 @@ class Sealer(Thinker):
         case = self.memory.open_case(self.name, f"Seal: {quittance.id}", self.run, {"key": quittance.id, "check": lead.check})
         kept = {"kind": "seal", "lead": lead.id, "quittance": quittance.id, "written_in": written_in, "steps": trace.steps}
         try:
-            said = self.think(trace, "whether to seal the reason", SEALER, self.question(lead, quittance, trace), VERDICT, 400)
+            said = self.think(trace, "whether to seal the reason", SEALER.format(grants=here().grants), self.question(lead, quittance, trace), VERDICT, 400)
         except NoAnswer as error:
             said = {"seal": False, "why": str(error)}
         kept["sealed"] = said["seal"]

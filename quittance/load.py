@@ -9,6 +9,7 @@ from pathlib import Path
 import psycopg
 
 from .checks import SQL
+from .country import here
 
 COLUMNS = ("portal_id ref_number amendment_number amendment_date agreement_type recipient_type "
            "recipient_business_number recipient_legal_name recipient_operating_name recipient_province "
@@ -25,7 +26,7 @@ def load(db, path: Path, narrowed_to: str | None = None) -> int:
     with path.open("rb") as f:
         while block := f.read(1 << 20):
             sha.update(block)
-    db.execute((SQL / "schema.sql").read_text())
+    db.execute((SQL / here().schema).read_text())
     if db.execute("select 1 from grants.loads where sha256 = %s", (sha.hexdigest(),)).fetchone():
         return 0
     with path.open(encoding="utf-8-sig", newline="") as f:

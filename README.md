@@ -78,7 +78,7 @@ it are written for Canada:
 | Reading the records | [`schema.sql`](sql/schema.sql) | Its own rules for joining amendments, for telling a total from a change, and for spotting a bad business number |
 | The checks | [`sql/checks`](sql/checks) | The same questions, with thresholds in its own currency and its own codes for companies and non-profits |
 | The sources | [`library.py`](quittance/library.py) | Published documents that say what its programs do, such as budget papers or briefing notes |
-| The wording | [`investigate.py`](quittance/investigate.py), [`agents.py`](quittance/agents.py), the pages | The country's name in the prompts, its own rule for hiding the names of private people, and its habits in writing names |
+| The wording | [`country.py`](quittance/country.py), the pages | The country's name in the prompts, its own rule for hiding the names of private people, and where a record can be looked up |
 
 The rest carries over: the cases, the proposing and sealing, the test on each lead, withdrawing a reason, and replaying or resuming a run.
 Each country gets a datapack of its own, because a sealed reason names a program, a department or an organization there and means nothing elsewhere.
@@ -160,6 +160,19 @@ flowchart LR
 | Any agent looks for a reason that might fit | knowledge base search. Only sealed reasons count, and an agent can't seal its own |
 
 The investigator asks shared memory before it thinks, so a reason sealed for one lead saves the work on the next.
+
+### The learning loop
+
+Meko calls its context self-learning. Here each run teaches the next one, and every turn of the loop is a call to Meko:
+
+1. **Remember.** Every case, search, test and thought is kept as a decision trace.
+2. **Learn.** The investigator turns one worked-out lead into a short rule with its source, and proposes it with `memory_add`. It is
+   private to the investigator for now.
+3. **Check.** The sealer opens the source and looks for what is wrong. It refused 3 of 13.
+4. **Share.** What survives is promoted with `memory_promote` into the datapack's knowledge, where every agent's search finds it.
+5. **Use.** The next agent tests the rule on its own lead. The 10 sealed reasons saved the investigator 10 of its own investigations in
+   the same run, and explained 12 leads it never opened.
+6. **Unlearn.** A reason that turns out to be wrong is withdrawn the same way it was shared, and the traces find what rested on it.
 
 ### How Postgres and Meko work together
 

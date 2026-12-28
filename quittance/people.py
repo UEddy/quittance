@@ -1,21 +1,15 @@
 """Keep individual people's names out of what Quittance writes down.
 
-The research councils publish a grant to a university under the name of the researcher who holds it. A lead is about the
-agreement, so the agreement's own number is enough to find the published record, and the name stays there.
+Some grants are published under the name of the one person who holds them. Each country says in country.py how to tell. A lead is
+about the agreement, so the agreement's own number is enough to find the published record, and the name stays there.
 """
 import json
-import re
 
-COUNCILS = ("nserc-crsng", "sshrc-crsh", "cihr-irsc")
-NOT_A_PERSON = re.compile(r"universit|hospital|coll[eè]ge|cent(re|er)|institut|foundation|fondation|council|society|"
-                          r"association|network|school|\bcanada\b|, the$|, \.$|\binc\b|\bltd\b|\bcorp", re.I)
+from .country import here
 
 
 def is_person(recipient: str | None, recipient_type: str | None, owner_org: str) -> bool:
-    name = (recipient or "").strip()
-    if NOT_A_PERSON.search(name):
-        return False
-    return recipient_type == "P" or (owner_org in COUNCILS and name.count(",") == 1)
+    return here().is_person((recipient or "").strip(), recipient_type, owner_org)
 
 
 def withheld(program: str | None) -> str:

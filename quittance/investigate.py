@@ -8,7 +8,7 @@ import re
 
 from . import checks
 from .agents import Agent, ask
-from .library import address
+from .country import here
 from .model import NoAnswer
 from .reasons import NAME_RULES, Quittance, fits, renamed_pairs
 from .thinking import TEXT, describe, quoted_in, shape, squeezed
@@ -27,7 +27,7 @@ SAME_OR_NOT = (
     "First say exactly how the two names differ. Then answer.")
 
 INVESTIGATOR = (
-    "You are an investigator on an audit of Canadian government grants. A fixed check raised a lead. Most leads have an "
+    "You are an investigator on an audit of {grants}. A fixed check raised a lead. Most leads have an "
     "ordinary explanation, and some don't. You look for the ordinary explanation, and you say so plainly when what you "
     "were given does not show one. Never use anything as evidence that you were not shown. A wrong explanation hides a "
     "real problem, so when in doubt the lead stays open. Keep every answer to one or two short sentences.")
@@ -40,24 +40,9 @@ AGREEMENTS, MONEY, SERVICE = "existing agreements run longer", "the program runs
 ONE, NOTHING = "one single agreement or project", "none of these"
 SCOPE = shape(what_the_sentence_says=TEXT, what_was_extended={"type": "string", "enum": [AGREEMENTS, MONEY, SERVICE, ONE, NOTHING]})
 HABIT = shape(comparison=TEXT, one_habit={"type": "boolean"}, reason=TEXT)
-SEARCHING = ("\n\nYou can search {n:,} notes that departments wrote to brief their ministers. The notes talk about programs and "
-             "almost never name a recipient. Write two or three short searches, about the program only, that would find whether it "
-             "was renewed, extended or given more money. First write the program's own name in full, with any initials in it "
-             "spelled out, and leave out the project's title.")
-READING = ("The money goes out under the program '{program}' at {department}. One of its agreements started on {starts_on} and "
-           "was amended until it was worth far more.\n\nA note written for the minister on {date}:\n\n{text}\n\n"
-           "Does this note say that this program, by name or as a stream of it, extended agreements it already had, or was itself "
-           "renewed, extended or given more money for more years? That is enough to explain why its agreements grow by amendment. "
-           "The note won't name the recipient, and it doesn't need to. It has to be the same program: a different program that "
-           "sounds alike doesn't count, and neither does a note that only describes the program or promises to consider it.\n"
-           "If it does say so, copy the one sentence that says it into quote, word for word, and write the reason as one plain "
-           "sentence about the program that a stranger could follow, without mentioning the note. If not, leave quote and reason empty.")
 SPEAKS_FOR = ("A note about the program '{program}' says:\n\n“{quote}”\n\nIn a few words, say what this sentence says was extended, renewed or "
               f"given more. Then choose what that is: '{AGREEMENTS}', '{MONEY}', '{SERVICE}' when the program only opened to more people "
               f"or offered more, even for a set time, '{ONE}' when it is about one recipient's agreement and not the others, or '{NOTHING}'.")
-NAMING = ("\n\nIt may still be funded under another name. List other names the same organization could be published under: its "
-          "full name if this one is short or cut off, its name in the other official language, or the name it took after a "
-          "merger or a sale if you know of one. List none if you know of none.")
 ONE_HABIT = ("Is this one habit in how the department wrote names, so that each pair is one organization written two ways? The pairs "
              "are different organizations from each other, and that is expected. Say no if within any pair the two names look like "
              "two different organizations. Write the reason as one plain sentence about how the department used to write names "
@@ -90,6 +75,8 @@ def could_be_longer(lead: checks.Lead) -> bool:
 class Investigator(Agent):
     def __init__(self, name, db, memory, run, model, library, notes: dict, later):
         super().__init__(name, db, memory, run, model)
+        self.place = here()
+        self.role = INVESTIGATOR.format(grants=self.place.grants)
         self.library, self.notes, self.later = library, notes, later
         self.desk = library.open_case(name, f"Reading for {run}", run, {"key": "reading"})
 
@@ -128,7 +115,7 @@ class Investigator(Agent):
             return None, "The records name no program, so there is nothing to look up."
         if not could_be_longer(lead):
             return None, "It pays more per year than a longer agreement explains, so no note was read."
-        plan = self.think(trace, "what to search for", INVESTIGATOR, describe(lead) + SEARCHING.format(n=len(self.notes)),
+        plan = self.think(trace, "what to search for", self.role, describe(lead) + self.place.searching.format(n=len(self.notes)),
                           SEARCHES, 200)
         passages = [p for p in self.look_up(trace, [f"{program}: existing agreements have been extended", *plan["searches"]])
                     if p["note"] in self.notes and names(p["text"], program, plan["program_name_in_full"])][:PASSAGES]
@@ -139,7 +126,7 @@ class Investigator(Agent):
         for p in passages:
             note = self.notes[p["note"]]
             try:
-                said = self.think(trace, "whether a note explains it", INVESTIGATOR, READING.format(
+                said = self.think(trace, "whether a note explains it", self.role, self.place.reading.format(
                     date=note["date_received"][:10], text=p["text"], **lead.facts), READ, 400, note=p["note"])
             except NoAnswer as error:
                 dropped = f" One note was passed over, because the model gave no usable answer. {error}"
@@ -155,7 +142,7 @@ class Investigator(Agent):
             if not did["held"]:
                 dropped = f" One reason was dropped by a check. {did['found']}"
                 continue
-            scope = self.think(trace, "whether the sentence speaks for the whole program", INVESTIGATOR, SPEAKS_FOR.format(
+            scope = self.think(trace, "whether the sentence speaks for the whole program", self.role, SPEAKS_FOR.format(
                 program=program, quote=said["quote"]), SCOPE, 260, note=p["note"])
             if scope["what_was_extended"] in (SERVICE, NOTHING):
                 dropped = " One note says something else was extended, not the time or the money."
@@ -171,7 +158,7 @@ class Investigator(Agent):
             written, why = self.tested(Quittance(
                 check=lead.check, reason="program_design" if whole else "explained_once", because=said["reason"],
                 decided_by=self.name, program=program if whole else None, subject=None if whole else lead.subject,
-                evidence=(f"{note['title_en']}, {note['date_received'][:10]}: {address(note)}", f"“{said['quote']}”"),
+                evidence=(f"{note['title_en']}, {note['date_received'][:10]}: {self.place.sources.address(note)}", f"“{said['quote']}”"),
                 max_yearly_times=YEARLY_TIMES if whole else None, max_value=None if whole else lead.facts["current_value"],
                 started_to=note["date_received"][:10],
                 ran_until=(dt.date.fromisoformat(note["date_received"][:10]) - LOOKS_BACK).isoformat(), decided_on=dt.date.today().isoformat(),
@@ -196,7 +183,7 @@ class Investigator(Agent):
 
     def where_it_went(self, lead, trace):
         f = lead.facts
-        others = self.think(trace, "other names it may have", INVESTIGATOR, describe(lead) + NAMING, OTHER, 200)["other_names"]
+        others = self.think(trace, "other names it may have", self.role, describe(lead) + self.place.naming, OTHER, 200)["other_names"]
         with trace.step("names", "postgres", asked=[f["recipient"], *others]) as did:
             found = {}
             for name in [f["recipient"], *others]:
@@ -207,7 +194,7 @@ class Investigator(Agent):
             did["found"] = [{"recipient": c["recipient"], "score": c["score"]} for c in closest]
         for c in closest:
             said = self.think(
-                trace, "whether a later name is the same organization", INVESTIGATOR,
+                trace, "whether a later name is the same organization", self.role,
                 "An organization stopped appearing in the records. Is a later name the same organization?\n\n"
                 f"STOPPED: {f['recipient']}\nFunded by {f['department']}, program: {f.get('program') or 'not given'}. "
                 f"Last agreement {f['last_start']}.\n\nLATER: {c['recipient']}\n"
@@ -236,7 +223,7 @@ class Investigator(Agent):
             if len(pairs) < 3 or pairs[0][0] != f["recipient"]:
                 continue
             shown = "\n".join(f"'{old}', now '{now}'" for old, now in pairs)
-            habit = self.think(trace, "whether it is a habit of the department", INVESTIGATOR,
+            habit = self.think(trace, "whether it is a habit of the department", self.role,
                                f"{f['department']} stopped using some names. These are the later names closest to them:\n{shown}\n\n"
                                f"The suggested habit: {meaning}\n{ONE_HABIT}", HABIT, 400)
             if habit["one_habit"]:

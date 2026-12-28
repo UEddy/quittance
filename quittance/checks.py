@@ -7,6 +7,8 @@ from dataclasses import dataclass, field
 from decimal import Decimal
 from pathlib import Path
 
+from .country import here
+
 SQL = Path(__file__).parent.parent / "sql"
 
 
@@ -109,7 +111,7 @@ def run(db, name: str, **overrides) -> list[Lead]:
             raise Refused(f"This check compares across the whole file, and what is loaded covers only: "
                           f"{'; '.join(narrowed)}.")
     overrides.pop("accept_narrowed", None)
-    params = {**check.params, **overrides}
+    params = {**check.params, **here().params.get(name, {}), **overrides}
     if "as_of" in params and params["as_of"] is None:
         params["as_of"] = db.execute(
             "select max(starts_on) from grants.rows where starts_on <= current_date").fetchone()[0]
