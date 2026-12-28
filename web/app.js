@@ -15,14 +15,14 @@ if (pair) {
 
 const wall = document.getElementById("wall");
 if (wall) {
-  const tell = document.getElementById("tell");
+  const said = wall.querySelectorAll("[data-alone]"); // the headings that change with the switch
   const buttons = document.querySelectorAll(".switch button");
   const set = (state) => {
     wall.classList.toggle("alone", state === "alone");
-    tell.textContent = state === "alone" ? tell.dataset.alone : tell.dataset.shared;
+    said.forEach((h) => { h.textContent = state === "alone" ? h.dataset.alone : h.dataset.shared; });
     buttons.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.set === state)));
   };
-  tell.setAttribute("aria-live", "polite");
+  document.getElementById("tell").setAttribute("aria-live", "polite");
   buttons.forEach((b) => b.addEventListener("click", () => set(b.dataset.set)));
 }
 

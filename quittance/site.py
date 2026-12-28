@@ -224,8 +224,8 @@ ordinary, another seals the reason in Meko, and every auditor after that can use
 <div class="count"><h2 id="tell" data-alone="Working alone, every auditor raises all {alone:,} leads" data-shared="With shared reasons, {alone - shared} of {alone:,} leads are explained">With shared reasons, {alone - shared} of {alone:,} leads are explained</h2>
 <div class="switch" role="group" aria-label="Shared memory"><button type="button" data-set="alone" aria-pressed="false">Working alone</button><button type="button" data-set="remembering" aria-pressed="true">Sharing reasons</button></div></div>
 <div class="key"><p>It took {sealed} reasons, written while reading {read} of the leads. Each stick is a lead, and its notches add up to its value.</p>{scale()}</div>
-<div class="sides"><section><h3>{alone - shared} explained<span class="phone">, the 12 largest</span></h3>{named(shut, True)}</section>
-<section><h3>{shared:,} still open, the largest first</h3>{named(still[:8], False)}
+<div class="sides"><section><h3><span data-alone="{alone - shared} that a shared reason would explain" data-shared="{alone - shared} explained">{alone - shared} explained</span><span class="phone">, the 12 largest</span></h3>{named(shut, True)}</section>
+<section><h3 data-alone="{shared:,} more, the largest first" data-shared="{shared:,} still open, the largest first">{shared:,} still open, the largest first</h3>{named(still[:8], False)}
 {field(still[8:], 14, "desk")}{field(still[8:158], 10, "phone")}<p class="phone key">These are the next 150.</p></section></div>
 </section>
 <div class="sheet">

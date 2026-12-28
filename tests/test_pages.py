@@ -36,3 +36,11 @@ def test_the_front_page_and_the_readme_give_the_same_instructions():
         assert " ".join(block.split()) in readme
     for who in re.findall(r"<li>(.+?)</li>", WHO, re.S):
         assert " ".join(re.sub("<[^>]+>", "", who).split()) in readme
+
+
+def test_working_alone_nothing_is_called_explained_or_open():
+    page = (Path(__file__).parent.parent / "site" / "index.html").read_text()
+    wall = page[page.index('id="wall"'):page.index('class="sheet"')]
+    alone, shared = re.findall('data-alone="([^"]+)"', wall), re.findall('data-shared="([^"]+)"', wall)
+    assert len(alone) == len(shared) == 3 and all(s in re.sub("<[^>]+>", "", wall) for s in shared)
+    assert not any(re.search(r"\d explained|are explained|still open", a) for a in alone)
