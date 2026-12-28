@@ -288,3 +288,7 @@ The sticks here are cut to the lead's real value on the Exchequer's scale of wid
     TEST_DATABASE_URL=postgresql://localhost/a_scratch_database pytest
 
 The tests drop and recreate a schema named `grants` in that database. Their rows are made up.
+
+## Licence
+
+The code is under [Apache 2.0](LICENSE). The grant records and the typeface keep their own licences, listed in [NOTICE.md](NOTICE.md).
