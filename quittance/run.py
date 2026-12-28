@@ -29,9 +29,7 @@ from .people import is_person
 from .reasons import read
 from .trace import same_lead
 
-LARGEST, BUSY = 40, 3
-HOW_CHOSEN = (f"Of the leads that an extension or a new name could explain, the {LARGEST} largest from each check, and the largest "
-              f"in every program that had {BUSY} or more. Leads about a grant to one named person were left out.")
+LARGEST = 40
 
 
 def chosen(leads: list, db) -> list:
@@ -40,11 +38,12 @@ def chosen(leads: list, db) -> list:
         "select row_id, recipient, recipient_type, owner_org from grants.rows where row_id = any(%s)",
         (sorted({i for lead in leads for i in lead.row_ids}),)) if is_person(*who)}
     leads = sorted((x for x in leads if not people & set(x.row_ids) and could_be_longer(x)), key=lambda x: -x.facts["current_value"])
-    raised = Counter((x.check, x.facts.get("program")) for x in leads if x.check == "grew_by_amendment")
+    place = here()
+    raised = Counter((x.check, place.group(x.facts)) for x in leads if x.check == "grew_by_amendment")
     picked, seen = [], Counter()
     for lead in leads:
-        program = (lead.check, lead.facts.get("program"))
-        first = not seen[program] and raised[program] >= BUSY
+        program = (lead.check, place.group(lead.facts))
+        first = not seen[program] and raised[program] >= place.busy
         seen[program] += 1
         seen[lead.check] += 1
         if seen[lead.check] <= LARGEST or first:
@@ -140,7 +139,7 @@ def main():
         print(f"{len(leads)} leads, {len(read_these)} to investigate", flush=True)
         done = sum(bool(c["message_count"]) for c in meko.cases(a.run) if c["agent_id"] != "runner")
         note(meko, a.run, "Carried on after a stop" if done else "Started", leads=len(leads), cases_done=done,
-             how_chosen=HOW_CHOSEN, model=model and model.about())
+             how_chosen=place.how_chosen.format(largest=LARGEST), model=model and model.about())
 
         def finish(agent, before):
             note(meko, a.run, f"{agent} finished")
@@ -150,7 +149,8 @@ def main():
         if model:
             shelf = Meko(datapack=os.environ["MEKO_LIBRARY_ID"])
             notes = {place.sources.key(n): n for n in place.sources.fetch(a.notes)}
-            later = LaterNames(db, next(x for x in leads if x.check == "went_quiet").facts["cutoff"])
+            quiet = next((x for x in leads if x.check == "went_quiet"), None)
+            later = quiet and LaterNames(db, quiet.facts["cutoff"])
             investigator = Investigator("investigator", db, meko, a.run, model, shelf, notes, later)
             sealer = Sealer("sealer", meko, a.run, model, shelf)
 

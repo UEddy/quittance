@@ -3,7 +3,8 @@ import re
 from collections import Counter
 from html import escape
 
-from .page import OPEN, ROWS, dated, day, money, page
+from .country import here
+from .page import OPEN, dated, day, money, page
 from .tally import tally
 from .telling import AGENT, clock, many, steps_of, took
 
@@ -113,7 +114,7 @@ def report_page(data: dict, name: str) -> str:
              f"{places.get(1, 0)} of the {len(shut)} explained leads, and never lower than place {max(places)}")
     missed = len(fig["fitting_reasons_the_search_missed"]) or "none"
     return page("Audit report: Quittance", f"""<section class="table-cloth"><h1>Audit report, {day(name)}</h1>
-<p class="says">Every number here was counted from the traces four agents left in Meko while they checked {ROWS} published records.</p>
+<p class="says">Every number here was counted from the traces four agents left in Meko while they checked {here().rows} published records.</p>
 <dl class="figures"><div><dt>{len(shut)} of {len(leads):,}</dt><dd>leads have an ordinary explanation. The rest are still open.</dd></div>
 <div><dt>{reuse["seconds"]:.0f} seconds</dt><dd>to settle a lead with a sealed reason, down from {each["seconds"]} to work one out.</dd></div>
 <div><dt>{fig["replayed_the_same"]:,} of {fig["replayed"]:,}</dt><dd>decisions came out the same when replayed step by step.</dd></div></dl></section>

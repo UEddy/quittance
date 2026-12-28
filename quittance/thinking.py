@@ -2,6 +2,7 @@
 import re
 
 from . import checks
+from .country import here
 from .model import Model
 from .trace import Trace
 
@@ -23,8 +24,7 @@ def describe(lead: checks.Lead) -> str:
         return (f"Lead: one funding agreement is now worth far more than when it was signed.\n"
                 f"Recipient: {f['recipient']}\nProgram: {f.get('program')}\nDepartment: {f['department']}\n"
                 f"Project: {str(f.get('title') or '')[:160]}\n"
-                f"First value {dollars(f['first_value'])}, now {dollars(f['current_value'])} after {f['amendments']} amendments.\n"
-                f"Started {f['starts_on']}. First end date {f['first_end']}, now {f['last_end']}. "
+                + here().growth.format(**f) +
                 f"Per year it now pays {f['yearly_times']} times what it first did.")
     return (f"Lead: a well-funded organization stopped appearing in the records.\n"
             f"Recipient: {f['recipient']}\nMain department: {f['department']}\nMain program: {f.get('program') or 'not given'}\n"

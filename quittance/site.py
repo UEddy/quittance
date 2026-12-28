@@ -12,6 +12,7 @@ from urllib.parse import urlparse
 
 import psycopg
 
+from .abroad import front
 from .checks import CHECKS, REFUSED
 from .country import here
 from .people import is_person, withheld
@@ -29,9 +30,8 @@ def says(lead: dict) -> str:
     """The lead in one sentence, from its own facts."""
     f = lead["facts"]
     if lead["check"] == "grew_by_amendment":
-        return (f"This agreement was first published at {money(f['first_value'])}. After {f['amendments']} "
-                f"amendment{'s' if f['amendments'] != 1 else ''} it stands at {money(f['current_value'])}, "
-                f"{f['times_larger']:g} times as much.")
+        return here().grew.format(**{**f, "first_end": day(f.get("first_end")), "last_end": day(f.get("last_end"))}, first=money(f["first_value"]), current=money(f["current_value"]),
+                                  s="s" if f["amendments"] != 1 else "")
     since = "then" if f["last_seen"] == f["last_start"] else day(f["last_seen"])
     return (f"{f['agreements']} agreements worth {'at least ' if f['floors'] else ''}{money(f['current_value'])}, started in "
             f"{f['years']} different years. The last one started on {day(f['last_start'])}, and nothing more has been published under this "
@@ -59,7 +59,8 @@ def covers(q: dict) -> str:
     if q.get("program"):
         span = (f", for agreements that started from {day(q['started_from'])}" if q.get("started_from") else "") + (
             f", for agreements that started by {day(q['started_to'])}" if q.get("started_to") else "") + (
-            f" and ran past {day(q['ran_until'])}" if q.get("ran_until") else "")
+            f" and ran past {day(q['ran_until'])}" if q.get("ran_until") and not q.get("due_from") else "") + (
+            f" and were due to end between {day(q['due_from'])} and {day(q['due_to'])}" if q.get("due_from") else "")
         return (f"Every agreement in {escape(q['program'])}{span}, as long as it pays no more than "
                 f"{q['max_yearly_times']:g} times as much per year as at first.")
     if q.get("department"):
@@ -105,7 +106,7 @@ def rows_table(rows: list[dict], first=False) -> str:
     out = []
     for r in rows:
         link = here().record(r)
-        out.append(f"<tr><td class=\"record\"><a href=\"{link}\">{escape(r['ref_number'])}</a></td><td class=\"name\">{escape(r['recipient'] or '')}</td>"
+        out.append(f"<tr><td class=\"record\"><a href=\"{link}\">{escape(here().number(r))}</a></td><td class=\"name\">{escape(r['recipient'] or '')}</td>"
                    + (f"<td class=\"n amended\">{r['amendment'] or ('First version' if first else '')}</td>" if amended else "")
                    + f"<td class=\"n starts\">{day(r['starts_on'])}</td>"
                    + (f"<td class=\"n ends\">{day(r['ends_on']) if r['ends_on'] else 'Not given'}</td>" if ended else "")
@@ -128,13 +129,14 @@ def part(trace: dict, lead: dict, names: dict) -> str:
 def lead_page(lead: dict, quittances: dict, refused: dict, rows: list[dict], names: dict) -> str:
     f, check = lead["facts"], CHECKS[lead["check"]]
     where = escape(f["department"] or "an unnamed department") + (f", {escape(f['program'])}" if f.get("program") else "")
-    shown = (f"The first and latest published versions of one agreement with {where}." if lead["check"] == "grew_by_amendment"
+    shown = (here().two_rows.format(where=where) if lead["check"] == "grew_by_amendment"
              else f"Its {'20 largest agreements' if f['agreements'] > 20 else 'agreements'}, most of the money coming from {where}.")
     doubt = "".join(f"<p>{escape(d)}</p>" for d in doubts(f))
     q, whole = quittances.get(lead["quittance"]), not lead["raised_shared"]
     name = f["recipient"]
-    verdict = "Still open" if not whole else ("The program was extended, so the lead was left alone" if q.get("program")
-                                              else "The name changed and the money carried on, so the lead was left alone")
+    verdict = "Still open" if not whole else ("The program was extended, so the lead was left alone" if q.get("program") else
+                                              "This grant was extended, so the lead was left alone" if q["reason"] == "explained_once" else
+                                              "The name changed and the money carried on, so the lead was left alone")
     chain = [t for t in lead["traces"] if t["agent"] != "auditor-2"]
     if whole:
         chain += ([] if any(t["quittance"] == q["id"] for t in chain) else [q["trace"]]) + [q["seal"]]
@@ -189,24 +191,47 @@ def field(leads: list[dict], across: int, kind: str) -> str:
             f'aria-label="{len(leads):,} split sticks">{cells}</svg>')
 
 
-def index(data: dict) -> str:
-    leads = sorted(data["leads"], key=lambda r: -r["facts"]["current_value"])
+def wall(data: dict, leads: list[dict]) -> str:
+    """Every lead of a run as a stick, with the switch between working alone and sharing reasons."""
     alone, shared = sum(r["raised_alone"] for r in leads), sum(r["raised_shared"] for r in leads)
-    unseen = sum(not r["raised_shared"] and not r["investigated"] for r in leads)
     read, sealed = sum(r["investigated"] for r in leads), len(data["quittances"])
+    shut, still = [r for r in leads if not r["raised_shared"]], [r for r in leads if r["raised_shared"]]
+    return f"""<section class="table-cloth wall" id="wall">
+<div class="count"><h2 id="tell" data-alone="Working alone, every auditor raises all {alone:,} leads" data-shared="With shared reasons, {alone - shared} of {alone:,} leads are explained">With shared reasons, {alone - shared} of {alone:,} leads are explained</h2>
+<div class="switch" role="group" aria-label="Shared memory"><button type="button" data-set="alone" aria-pressed="false">Working alone</button><button type="button" data-set="remembering" aria-pressed="true">Sharing reasons</button></div></div>
+<div class="key"><p>It took {sealed} reasons, written while reading {read} of the leads. Each stick is a lead, and its notches add up to its value.</p>{scale()}</div>
+<div class="sides"><section><h3><span data-alone="{alone - shared} that a shared reason would explain" data-shared="{alone - shared} explained">{alone - shared} explained</span><span class="phone">, the 12 largest</span></h3>{named(shut, True)}</section>
+<section><h3 data-alone="{shared:,} more, the largest first" data-shared="{shared:,} still open, the largest first">{shared:,} still open, the largest first</h3>{named(still[:8], False)}
+{field(still[8:], 14, "desk")}{field(still[8:158], 10, "phone")}<p class="phone key">These are the next 150.</p></section></div>
+</section>"""
+
+
+def whole_list(leads: list[dict]) -> str:
+    one, under = len(here().checks) == 1, "program" if here().folder else "department"     # one agency is the same department on every line
     listing = "".join(
         f'<tr data-check="{r["check"]}" data-state="{"open" if r["raised_shared"] else "shut"}">'
         f'<td class="stick"><svg viewBox="0 0 37 11">{small(r["facts"]["current_value"], not r["raised_shared"], 0, 3)}</svg></td>'
-        f'<td><a href="lead/{r["lead"]}.html">{escape(r["facts"]["recipient"])}</a><small>{escape(r["facts"]["department"] or "")}</small></td>'
-        f'<td>{OPEN[r["check"]]}</td><td class="n">{money(r["facts"]["current_value"])}</td>'
+        f'<td><a href="lead/{r["lead"]}.html">{escape(r["facts"]["recipient"])}</a><small>{escape(r["facts"][under] or "")}</small></td>'
+        f'{"" if one else f"<td>{OPEN[r["check"]]}</td>"}<td class="n">{money(r["facts"]["current_value"])}</td>'
         f'<td>{"Still open" if r["raised_shared"] else "Explained"}</td></tr>' for r in leads)
+    return f"""<section class="wide" id="leads"><h2>All {len(leads):,} leads</h2>
+<form id="find" class="find"><label>Find an organization or {under}<input type="search" name="q" autocomplete="off"></label>
+{'<input type="hidden" name="check" value="">' if one else '<label>Check<select name="check"><option value="">Both</option><option value="grew_by_amendment">Grew by amendment</option><option value="went_quiet">Went quiet</option></select></label>'}
+<label>State<select name="state"><option value="">Any</option><option value="open">Still open</option><option value="shut">Explained</option></select></label></form>
+<div class="scroll"><table class="list"><thead><tr><td></td><th>Recipient</th>{"" if one else "<th>Check</th>"}<th class="n">Value</th><th>State</th></tr></thead><tbody>{listing}</tbody></table></div>
+<button type="button" id="more" hidden>Show more leads</button></section>"""
+
+
+def index(data: dict) -> str:
+    leads = sorted(data["leads"], key=lambda r: -r["facts"]["current_value"])
+    unseen = sum(not r["raised_shared"] and not r["investigated"] for r in leads)
+    read, sealed = sum(r["investigated"] for r in leads), len(data["quittances"])
     result = "".join(
         f"<tr><th scope=\"row\">{label}</th>" + "".join(f'<td class="n">{v:,}</td>' for v in (
             len(some), sum(r["raised_alone"] for r in some), sum(r["raised_shared"] for r in some))) + "</tr>"
         for label, some in ((f"Leads the investigator read", [r for r in leads if r["investigated"]]),
                             ("Leads it never read", [r for r in leads if not r["investigated"]])))
     refused = "".join(f"<dt>{ASKED[k]}</dt><dd>{escape(v)}</dd>" for k, v in REFUSED.items())
-    shut, still = [r for r in leads if not r["raised_shared"]], [r for r in leads if r["raised_shared"]]
     lead = next(r for r in leads if r["lead"] == FOLLOWED)
     f, q = lead["facts"], data["quittances"][lead["quittance"]]
     return page("Quittance: public grants, audited once", f"""<section class="table-cloth hero">
@@ -221,14 +246,7 @@ ordinary, another seals the reason in Meko, and every auditor after that can use
 <p class="half lower"><b>Another agent’s answer, sealed earlier</b> {escape(q["because"])}</p>
 </div>
 </section>
-<section class="table-cloth wall" id="wall">
-<div class="count"><h2 id="tell" data-alone="Working alone, every auditor raises all {alone:,} leads" data-shared="With shared reasons, {alone - shared} of {alone:,} leads are explained">With shared reasons, {alone - shared} of {alone:,} leads are explained</h2>
-<div class="switch" role="group" aria-label="Shared memory"><button type="button" data-set="alone" aria-pressed="false">Working alone</button><button type="button" data-set="remembering" aria-pressed="true">Sharing reasons</button></div></div>
-<div class="key"><p>It took {sealed} reasons, written while reading {read} of the leads. Each stick is a lead, and its notches add up to its value.</p>{scale()}</div>
-<div class="sides"><section><h3><span data-alone="{alone - shared} that a shared reason would explain" data-shared="{alone - shared} explained">{alone - shared} explained</span><span class="phone">, the 12 largest</span></h3>{named(shut, True)}</section>
-<section><h3 data-alone="{shared:,} more, the largest first" data-shared="{shared:,} still open, the largest first">{shared:,} still open, the largest first</h3>{named(still[:8], False)}
-{field(still[8:], 14, "desk")}{field(still[8:158], 10, "phone")}<p class="phone key">These are the next 150.</p></section></div>
-</section>
+{wall(data, leads)}
 <div class="sheet">
 <section><h2>{unseen} leads explained by reasons written about other leads</h2>
 <p>The investigator read {read} leads and wrote {sealed + len(data["refused"])} reasons. The sealer refused {len(data["refused"]) or "none"} of them.
@@ -241,12 +259,7 @@ and the Exchequer the other. When the halves were brought together and the notch
 a palm is $1 billion, a thumb $100 million, a little finger $10 million and a barleycorn $1 million.</p></section>
 {WHO}
 {USE}
-<section class="wide" id="leads"><h2>All {len(leads):,} leads</h2>
-<form id="find" class="find"><label>Find an organization or department<input type="search" name="q" autocomplete="off"></label>
-<label>Check<select name="check"><option value="">Both</option><option value="grew_by_amendment">Grew by amendment</option><option value="went_quiet">Went quiet</option></select></label>
-<label>State<select name="state"><option value="">Any</option><option value="open">Still open</option><option value="shut">Explained</option></select></label></form>
-<div class="scroll"><table class="list"><thead><tr><td></td><th>Recipient</th><th>Check</th><th class="n">Value</th><th>State</th></tr></thead><tbody>{listing}</tbody></table></div>
-<button type="button" id="more" hidden>Show more leads</button></section>
+{whole_list(leads)}
 <section class="wide" id="limits"><h2>What these records can’t answer</h2>
 <p>Ask Quittance one of these and it says no, because the file holds nothing that could settle it.</p><dl class="refused">{refused}</dl>
 <p>Some grants are published under the name of the researcher who holds them. Those names are left out here: a lead is about the agreement,
@@ -316,30 +329,40 @@ def turned_down(data: dict) -> str:
 <p>No other agent ever saw these, and their leads are still open.</p><ul class="refusals">{items}</ul></section></div>"""
 
 
+def lost() -> str:
+    """The page for an address that isn't there. It can be asked for from any depth, so its links start at the root."""
+    return page("Nothing here: Quittance", """<section class="table-cloth hero"><h1>There is nothing at this address</h1>
+<p class="says">A lead’s address changes when its records do, so an old one can stop working. Every lead is listed on the front page.</p>
+<p class="ways"><a class="go" href="/index.html#leads">See all the leads</a></p></section>""").replace('href="mark.svg"', 'href="/mark.svg"').replace(
+        'href="style.css"', 'href="/style.css"').replace('src="app.js"', 'src="/app.js"').replace('href="index.html', 'href="/index.html').replace(
+        'href="follow.html"', 'href="/follow.html"').replace('href="reasons.html"', 'href="/reasons.html"').replace('href="report.html"', 'href="/report.html"')
+
+
 def build(data: dict, results: Path, db, out: Path):
     out.mkdir(parents=True, exist_ok=True)
     (out / "lead").mkdir(exist_ok=True)
     for old in (out / "lead").glob("*.html"):
         old.unlink()
-    for name in ("style.css", "app.js"):
-        shutil.copy(WEB / name, out / name)
-    shutil.copytree(WEB / "fonts", out / "fonts", dirs_exist_ok=True)
-    if (WEB / "share.png").exists():
-        shutil.copy(WEB / "share.png", out / "share.png")
-    (out / "mark.svg").write_text(mark(64, cut="#23405a", back="#23405a").replace("<svg ", '<svg xmlns="http://www.w3.org/2000/svg" ', 1))
+    if not here().folder:
+        for name in ("style.css", "app.js"):
+            shutil.copy(WEB / name, out / name)
+        shutil.copytree(WEB / "fonts", out / "fonts", dirs_exist_ok=True)
+        if (WEB / "share.png").exists():
+            shutil.copy(WEB / "share.png", out / "share.png")
+        (out / "mark.svg").write_text(mark(64, cut="#23405a", back="#23405a").replace("<svg ", '<svg xmlns="http://www.w3.org/2000/svg" ', 1))
+    by_value = sorted(data["leads"], key=lambda r: -r["facts"]["current_value"])
     wanted = sorted({i for r in data["leads"] for i in r["row_ids"]})
-    names = ("row_id", "owner_org", "ref_number", "recipient", "amendment", "starts_on", "ends_on", "value", "recipient_type", "program")
-    rows = {v[0]: {**dict(zip(names, v)), "starts_on": v[5] and v[5].isoformat(), "ends_on": v[6] and v[6].isoformat(),
-                    "recipient": withheld(v[9]) if is_person(v[3], v[8], v[1]) else v[3]}
+    names = ("row_id", "owner_org", "ref_number", "agreement", "recipient", "amendment", "starts_on", "ends_on", "value", "recipient_type", "program")
+    rows = {v[0]: {**dict(zip(names, v)), "starts_on": v[6] and v[6].isoformat(), "ends_on": v[7] and v[7].isoformat(),
+                    "recipient": withheld(v[10]) if is_person(v[4], v[9], v[1]) else v[4]}
             for v in db.execute(f"select {', '.join(names)} from grants.rows where row_id = any(%s)", (wanted,))}
-    (out / "index.html").write_text(index(data))
+    if here().folder:
+        (out / "index.html").write_text(front(data, wall(data, by_value), whole_list(by_value)))
+    else:
+        (out / "index.html").write_text(index(data))
+        (out / "follow.html").write_text(follow_page(data, rows))
+        (out / "404.html").write_text(lost())
     (out / "reasons.html").write_text(reasons_page(data))
-    (out / "follow.html").write_text(follow_page(data, rows))
-    (out / "404.html").write_text(page("Nothing here: Quittance", """<section class="table-cloth hero"><h1>There is nothing at this address</h1>
-<p class="says">A lead’s address changes when its records do, so an old one can stop working. Every lead is listed on the front page.</p>
-<p class="ways"><a class="go" href="/index.html#leads">See all the leads</a></p></section>""").replace('href="mark.svg"', 'href="/mark.svg"').replace(
-        'href="style.css"', 'href="/style.css"').replace('src="app.js"', 'src="/app.js"').replace('href="index.html', 'href="/index.html').replace(
-        'href="follow.html"', 'href="/follow.html"').replace('href="reasons.html"', 'href="/reasons.html"').replace('href="report.html"', 'href="/report.html"'))
     (out / "report.html").write_text(report_page(data, results.stem))
     for made in (results, results.with_suffix(".traces.jsonl"), results.with_suffix(".drill.json"), results.with_suffix(".repeat.json")):
         if made.exists():

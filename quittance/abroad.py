@@ -1,0 +1,35 @@
+"""The front page of a second country's audit. The rest of its pages are built the same way as the first country's."""
+from .checks import REFUSED
+from .country import here
+from .page import page
+
+
+def front(data: dict, wall: str, leads: str) -> str:
+    place, rows = here(), data["leads"]
+    explained, unseen = sum(not r["raised_shared"] for r in rows), sum(not r["raised_shared"] and not r["investigated"] for r in rows)
+    own = sum(q["reason"] == "explained_once" for q in data["quittances"].values())
+    refused = len(data["refused"])
+    return page("The United States: Quittance", f"""<section class="table-cloth"><h1>The same agents on a second country’s records</h1>
+<p class="says">A United States health agency publishes every change to its grants. The four agents checked {place.rows} of those changes
+against {place.shelf} the agency had printed. They explained {explained} of {len(rows):,} leads.</p></section>
+{wall}
+<div class="sheet">
+<section><h2>What had to be new</h2>
+<ul><li><b>The records.</b> USAspending, not Canada’s file. Each row holds only the money it added, so the total on any day is worked out.</li>
+<li><b>The question.</b> American grants are paid a year at a time, as planned from the start. So the check asks which grants were kept going
+after the day they were first due to end, and how much more they were given.</li>
+<li><b>The sources.</b> Notices the agency printed in the Federal Register, in place of notes to a minister.</li>
+<li><b>The words</b> the agents are given about all three.</li></ul></section>
+<section><h2>What stayed as it was</h2>
+<p>The agents, the language model and the shared memory. A reason is still proposed by one agent, attacked by another, sealed in Meko and
+tested again on every lead that wants to use it. It can be withdrawn and replayed in the same way.</p>
+<p>The two countries don’t share reasons. A sealed reason names a program, and it means nothing in another country, so each has a
+memory of its own.</p>
+<p>{unseen} of the leads explained here were never read by the investigator. {f"{own} of the reasons cover one grant and no other, because the notice named who it was for. " if own else ""}The sealer refused {refused or "none"}.</p></section>
+{leads}
+<section class="wide"><h2>What this can’t show</h2>
+<p>This is one agency, so an organization that disappears from its list may have moved to another agency’s. Quittance refuses to say who
+went quiet here, and only one of its two checks was run.</p>
+<p>{REFUSED["sole_source"].replace("The file", "The file loaded here")} Many of these grants grew because the same organization won the next
+round under the same grant number. The notices don’t say so, and those leads stay open.</p></section>
+</div>""", kind="us")

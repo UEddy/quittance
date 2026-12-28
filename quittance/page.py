@@ -2,10 +2,11 @@
 import re
 from html import escape
 
+from .country import CANADA, here
 from .tally import mark
 
 SITE = "https://quittance-liard.vercel.app"
-ROWS = "1,383,317"      # records in the file as loaded on 25 December 2026
+ROWS = CANADA.rows
 OPEN = {"grew_by_amendment": "Grew by amendment", "went_quiet": "Went quiet"}
 
 
@@ -43,10 +44,13 @@ def curl(html: str) -> str:
 
 
 def page(title: str, body: str, depth=0, kind="plain") -> str:
-    up = "../" * depth
-    links = "".join(f'<a href="{up}{to}"{" aria-current=page" if kind == at else ""}>{name}</a>' for at, to, name in (
-        ("follow", "follow.html", "Follow one"), ("lead", "index.html#leads", "Leads"), ("reasons", "reasons.html", "Reasons"),
-        ("report", "report.html", "Report"), ("use", "index.html#use", "Use it")))
+    up = "../" * (depth + bool(here().folder))      # a second country's pages sit in a folder of their own
+    own = "../" * depth
+    links = "".join(f'<a href="{to}"{" aria-current=page" if kind == at else ""}>{name}</a>' for at, to, name in (
+        (("us", f"{own}index.html", "Overview"), ("lead", f"{own}index.html#leads", "Leads"), ("reasons", f"{own}reasons.html", "Reasons"),
+         ("report", f"{own}report.html", "Report"), ("", f"{up}index.html", "Canada")) if here().folder else
+        (("follow", f"{up}follow.html", "Follow one"), ("lead", f"{up}index.html#leads", "Leads"), ("reasons", f"{up}reasons.html", "Reasons"),
+         ("report", f"{up}report.html", "Report"), ("use", f"{up}index.html#use", "Use it"), ("us", f"{up}us/index.html", "United States"))))
     return f"""<!doctype html>
 <html lang="en">
 <head>
@@ -69,9 +73,7 @@ def page(title: str, body: str, depth=0, kind="plain") -> str:
 {curl(body)}
 </main>
 <footer>
-<p>Built on the Government of Canada’s published grants and contributions, read on 25 December 2026. A lead is something
-to look into. It is never a claim of wrongdoing.</p>
-<p>Contains information licensed under the <a href="https://open.canada.ca/en/open-government-licence-canada">Open Government Licence – Canada</a>.</p>
+{here().credit}
 <p>The reasons here were written and sealed by AI agents. No real auditor has checked them.</p>
 </footer>
 <script src="{up}app.js"></script>

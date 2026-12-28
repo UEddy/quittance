@@ -22,7 +22,8 @@ class Check:
 
     @property
     def sql(self) -> str:
-        return (SQL / "checks" / f"{self.name}.sql").read_text()
+        own = SQL / "checks" / here().key / f"{self.name}.sql"     # a country can ask the same question in its own way
+        return (own if own.exists() else SQL / "checks" / f"{self.name}.sql").read_text()
 
 
 CHECKS = {c.name: c for c in (

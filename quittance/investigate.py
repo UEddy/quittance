@@ -39,10 +39,18 @@ SAME = shape(difference=TEXT, same_organization={"type": "boolean"}, reason=TEXT
 AGREEMENTS, MONEY, SERVICE = "existing agreements run longer", "the program runs longer or got more money", "new people or new services"
 ONE, NOTHING = "one single agreement or project", "none of these"
 SCOPE = shape(what_the_sentence_says=TEXT, what_was_extended={"type": "string", "enum": [AGREEMENTS, MONEY, SERVICE, ONE, NOTHING]})
+CALLED = shape(name_in_the_titles=TEXT)
+REACH = shape(recipients={"type": "integer", "minimum": 0}, months_added={"type": "integer", "minimum": 0})
 HABIT = shape(comparison=TEXT, one_habit={"type": "boolean"}, reason=TEXT)
 SPEAKS_FOR = ("A note about the program '{program}' says:\n\n“{quote}”\n\nIn a few words, say what this sentence says was extended, renewed or "
               f"given more. Then choose what that is: '{AGREEMENTS}', '{MONEY}', '{SERVICE}' when the program only opened to more people "
               f"or offered more, even for a set time, '{ONE}' when it is about one recipient's agreement and not the others, or '{NOTHING}'.")
+TITLES = ("The records call a program '{program}'. Its federal listing is '{listing}'.\n\nA search brought back notices with these titles:\n{titles}"
+          "\n\nThe agency may use another name for the same program in its notices. If one of these titles names this program, give that "
+          "name as the title writes it. A title that would fit any program, or that names another program, doesn't count. If none does, "
+          "leave it empty.")
+HOW_FAR = ("A notice printed on {date} says:\n\n{text}\n\nHow many recipients does it say are given more time or money? Answer 0 if it says "
+           "all of them, or gives no number. And how many months does it add for each of them? Answer 0 if it doesn't say.")
 ONE_HABIT = ("Is this one habit in how the department wrote names, so that each pair is one organization written two ways? The pairs "
              "are different organizations from each other, and that is expected. Say no if within any pair the two names look like "
              "two different organizations. Write the reason as one plain sentence about how the department used to write names "
@@ -56,7 +64,7 @@ COMMON = {"program", "programme", "contribution", "contributions", "funding", "p
 
 def names(passage: str, recorded: str, in_full: str = "", share: float = 0.75) -> bool:
     """Does the passage name the program? Its recorded name counts, or that name with its initials spelled out."""
-    said = set(squeezed(passage).split())
+    said, recorded = set(squeezed(passage).split()), re.sub(here().code, "", recorded)
     recorded, in_full = ([w for w in squeezed(name).split() if w not in COMMON and len(w) > 1] for name in (recorded, in_full))
     for own in (recorded, in_full if set(recorded) & set(in_full) else []):
         if len(own) < 3:        # "Future Skills" has to stand there as a name, not as two words that happen to be in the text
@@ -117,9 +125,18 @@ class Investigator(Agent):
             return None, "It pays more per year than a longer agreement explains, so no note was read."
         plan = self.think(trace, "what to search for", self.role, describe(lead) + self.place.searching.format(n=len(self.notes)),
                           SEARCHES, 200)
-        passages = [p for p in self.look_up(trace, [f"{program}: existing agreements have been extended", *plan["searches"]])
-                    if p["note"] in self.notes and names(p["text"], program, plan["program_name_in_full"])][:PASSAGES]
-        trace.steps[-1]["naming_the_program"] = [p["note"] for p in passages]
+        due = lead.facts["first_end"]
+        first = [f"{program}: existing agreements have been extended"]
+        if self.place.kept_going:       # its sources are about one time, so the year is worth asking for
+            year = int(due[:4])
+            first = [f"{re.sub(self.place.code, '', program)} extension with funds {y}" for y in (year - 1, year, year + 1)]
+        found = [p for p in self.look_up(trace, [*first, *plan["searches"]]) if p["note"] in self.notes and self.near(p["note"], due)]
+        called = self.agencys_name(lead, found, trace) if self.place.kept_going else ""
+
+        def names_it(text):
+            return names(text, program, plan["program_name_in_full"]) or bool(called) and names(text, called)
+        passages = [p for p in found if names_it(p["text"])][:PASSAGES]
+        [s for s in trace.steps if s["kind"] == "look_up"][-1]["naming_the_program"] = [p["note"] for p in passages]
         if not passages:
             return None, "No note in the library names this program."
         dropped = ""
@@ -147,12 +164,21 @@ class Investigator(Agent):
             if scope["what_was_extended"] in (SERVICE, NOTHING):
                 dropped = " One note says something else was extended, not the time or the money."
                 continue
-            if scope["what_was_extended"] == ONE:
+            # A notice that names this very recipient can explain its grant, and nobody else's.
+            alone = scope["what_was_extended"] == ONE
+            mine = self.place.one_award_named and names(p["text"], lead.facts["recipient"])
+            if alone and not mine:
                 dropped = " One note says a single agreement was extended, which says nothing about the others."
                 continue
             # A note about one pilot or project inside the program can explain that project. It can't speak for the whole program.
-            whole = names(said["program_the_note_is_about"], program, plan["program_name_in_full"])
-            if not whole and not names(lead.facts.get("title") or "", said["program_the_note_is_about"], share=0.5):
+            whole, months = not alone and names_it(said["program_the_note_is_about"]), 0
+            if self.place.kept_going:
+                enough, months, why = self.how_far(lead, note, p, trace)
+                if whole and not enough and not mine:
+                    dropped = f" {why}"
+                    continue
+                whole = whole and enough
+            if not whole and not mine and not names(lead.facts.get("title") or "", said["program_the_note_is_about"], share=0.5):
                 dropped = f" One note is about {said['program_the_note_is_about']}, which isn't the whole program or this project."
                 continue
             written, why = self.tested(Quittance(
@@ -161,7 +187,8 @@ class Investigator(Agent):
                 evidence=(f"{note['title_en']}, {note['date_received'][:10]}: {self.place.sources.address(note)}", f"“{said['quote']}”"),
                 max_yearly_times=YEARLY_TIMES if whole else None, max_value=None if whole else lead.facts["current_value"],
                 started_to=note["date_received"][:10],
-                ran_until=(dt.date.fromisoformat(note["date_received"][:10]) - LOOKS_BACK).isoformat(), decided_on=dt.date.today().isoformat(),
+                ran_until=(dt.date.fromisoformat(note["date_received"][:10]) - LOOKS_BACK).isoformat(),
+                **self.place.spans(note["date_received"][:10], months), decided_on=dt.date.today().isoformat(),
                 id=checks.digest([program if whole else lead.subject, p["note"], said["quote"]])[:12]), lead, trace, said["reason"])
             if written:
                 return written, why
@@ -169,11 +196,37 @@ class Investigator(Agent):
         return None, (f"None of the {len(passages)} closest notes on this program says it extended its agreements or was renewed."
                       if len(passages) > 1 else "The one note on this program doesn't say it extended its agreements or was renewed.") + dropped
 
+    def near(self, note: str, due: str) -> bool:
+        """Printed around the time the grant was due to end, in a country whose sources are about one time. Anywhere else, any time."""
+        around = self.place.spans(self.notes[note]["date_received"][:10])
+        return not around or around["due_from"] <= due <= around["due_to"]
+
+    def agencys_name(self, lead, found, trace) -> str:
+        """What the agency calls the program in its own notices, if one of the titles the search returned says so."""
+        titles = list(dict.fromkeys(self.notes[p["note"]]["title_en"] for p in found))[:10]
+        if not titles:
+            return ""
+        said = self.think(trace, "what the agency calls the program", self.role, TITLES.format(
+            program=lead.facts["program"], listing=lead.facts["listing"], titles="\n".join(f"- {t}" for t in titles)), CALLED, 80)
+        name = said["name_in_the_titles"].strip()
+        return name if name and any(squeezed(name) in squeezed(t) for t in titles) else ""
+
+    def how_far(self, lead, note, passage, trace) -> tuple[bool, int, str]:
+        """A notice about 19 grants can't speak for a program that kept 200 going. The number is the notice's, the count is ours."""
+        date = note["date_received"][:10]
+        said = self.think(trace, "how many grants it covers and for how long", self.role, HOW_FAR.format(date=date, text=passage["text"]),
+                          REACH, 60, note=passage["note"])
+        around = self.place.spans(date)
+        with trace.step("count", "postgres", asked=f"{lead.facts['program']}, due to end from {around['due_from']} to {around['due_to']}") as did:
+            did["found"] = kept = self.db.execute(self.place.kept_going, (lead.facts["program"], around["due_from"], around["due_to"])).fetchone()[0]
+        several = said["recipients"] == 0 or said["recipients"] * 2 >= kept
+        return several, said["months_added"], f"One notice is about {said['recipients']} grants, and {kept} of this program's were kept going around then."
+
     def look_up(self, trace, searches):
         best = {}
         for words in searches:
             with trace.step("look_up", "knowledgebase_search", asked=words) as did:
-                hits = self.library.passages(self.desk, self.name, words)
+                hits = self.library.passages(self.desk, self.name, words, self.place.look_through)
                 did["found"] = [{"note": h["note"], "score": h["score"]} for h in hits[:PASSAGES]]
             for place, h in enumerate(hits):
                 best.setdefault(h["text"], (place, h))

@@ -6,6 +6,8 @@ a search for shared reasons never has to compete with 7,000 documents.
 
   python -m quittance.library data/notes
 
+With QUITTANCE_COUNTRY=us it does the same with the notices described in notices.py.
+
 It prints two lines to put in your environment: the library it made, and a second empty datapack for a run to work in.
 """
 import argparse
@@ -16,12 +18,13 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 
+from .country import here
 from .fetch import SERVICE
 from .memory import Meko
 
 RESOURCE = "c55a2862-7ec4-462c-a844-22acab664812"
 FIELDS = ("_id,reference_number,title_en,question_en,date_received,response_en,background_en,owner_org")
-AGENT = "librarian"
+AGENT, SHELF = "librarian", "question-period-notes"
 
 
 def fetch(out: Path) -> list[dict]:
@@ -48,6 +51,10 @@ def key(note: dict) -> str:
     return f"{note['owner_org']}_{ref}_{note['date_received'][:10]}"
 
 
+def worth_reading(note: dict) -> bool:
+    return bool(note["response_en"] or note["background_en"])
+
+
 def text(note: dict) -> str:
     parts = [f"# {note['title_en']} ({note['date_received'][:10]})", note["question_en"], note["response_en"],
              note["background_en"]]
@@ -61,6 +68,7 @@ def address(note: dict) -> str:
 def fill(meko: Meko, notes: list[dict], out: Path, say=print):
     files = out / "files"
     files.mkdir(exist_ok=True)
+    key, text = here().sources.key, here().sources.text
     case = meko.open_case(AGENT, "Fill the library", "library", {"key": "fill"})
     waiting = []
     for n, note in enumerate(notes, 1):
@@ -93,9 +101,10 @@ def main():
     p.add_argument("out", type=Path)
     p.add_argument("--quiet", action="store_true", help="print only the two ids")
     a = p.parse_args()
-    notes, meko = [n for n in fetch(a.out) if n["response_en"] or n["background_en"]], Meko()
+    shelf, meko = here().sources, Meko()
+    notes = [n for n in shelf.fetch(a.out) if shelf.worth_reading(n)]
     meko.datapack = ""
-    work, meko.datapack = datapack(meko, "quittance-run"), datapack(meko, "question-period-notes")
+    work, meko.datapack = datapack(meko, "quittance-run"), datapack(meko, shelf.SHELF)
     print(f"MEKO_LIBRARY_ID={meko.datapack}\nMEKO_DATAPACK_ID={work}", flush=True)
     fill(meko, notes, a.out, print if not a.quiet else lambda *_, **__: None)
 

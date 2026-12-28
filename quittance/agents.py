@@ -81,7 +81,8 @@ class Agent(Thinker):
         f, about = lead.facts, describe(lead)
         if quittance.program:
             about = (f"Lead: an agreement in the program '{f.get('program')}' at {f['department']} was extended by amendment.\n"
-                     f"Recipient: {f['recipient']}\nProject: {str(f.get('title') or 'not given')[:160]}")
+                     f"Recipient: {f['recipient']}\nProject: {str(f.get('title') or 'not given')[:160]}"
+                     + (f"\nFederal listing: {f['listing']}" if f.get("listing") else ""))
             settled = ("The dates and the yearly amount are already checked, and they pass. One question is left: are the reason and its "
                        "evidence about this agreement's program, or about something else, such as one pilot, one project or another "
                        "program? Say no if they are about something else.")
@@ -167,6 +168,8 @@ class Sealer(Thinker):
                 raise NoAnswer("The sealer looked for the quote in the library and didn't find it.")
             what = (f"the program '{quittance.program}'" if quittance.program else
                     f"the project '{lead.facts.get('title')}', run by {lead.facts['recipient']}")
+            if lead.facts.get("listing"):
+                what += f" (federal listing: {lead.facts['listing']})"
             return (f"Reason: {quittance.because}\nIt is meant to explain {what}.\nIt rests on this sentence: {quote}\n\n"
                     f"The passage it comes from, in \"{where.rsplit(': ', 1)[0]}\":\n\n{there['text']}\n\n"
                     f"What is the sentence about? Is that {what}, or something else in the same passage, such as one pilot inside a "

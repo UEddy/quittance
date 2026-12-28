@@ -3,6 +3,8 @@ import datetime as dt
 from collections import Counter
 from html import escape
 
+from .country import here
+
 AGENT = {"auditor-1": "The first auditor", "investigator": "The investigator", "sealer": "The sealer",
          "auditor-2": "The second auditor"}
 TOOL = {"postgres": "Records", "model": "Language model", "library": "Library", "knowledgebase_search": "Shared memory, search", "artifact_put": "Shared memory, file",
@@ -51,8 +53,15 @@ def thought(s: dict) -> str:
     if about == "what to search for":
         return "Thought about where to look, and chose to search for " + "; ".join(f"“{w}”" for w in said["searches"]) + "."
     if about == "whether a note explains it":
-        return (f"Read a note from {s['note'][-10:]}. It says the program was extended." if said["says_it_was_extended"] else
-                f"Read a note from {s['note'][-10:]}. It doesn’t say the program was extended.")
+        return (f"Read a {here().paper} from {s['note'][-10:]}. It says the program was extended." if said["says_it_was_extended"] else
+                f"Read a {here().paper} from {s['note'][-10:]}. It doesn’t say the program was extended.")
+    if about == "what the agency calls the program":
+        name = said["name_in_the_titles"]
+        return f"Found that the agency’s notices call the program “{name}”." if name.strip() else "None of the titles it found names the program in other words."
+    if about == "how many grants it covers and for how long":
+        n, months = said["recipients"], said["months_added"]
+        return (f"Read how far the notice reaches: {many(n, 'grant') if n else 'no number of grants given'}, "
+                f"{many(months, 'more month') if months else 'no length given'}.")
     if about == "whether the sentence speaks for the whole program":
         return f"Asked what that sentence says was extended, and chose “{said['what_was_extended']}”."
     if about == "other names it may have":
@@ -96,6 +105,8 @@ def steps_of(trace: dict, dated=lambda s: s) -> list[str]:
             n = len(s["found"])
             out.append(f"Searched every later record for names like these and took the {many(n, 'closest one') if n != 1 else 'closest one'}." if n else
                        "Searched every later record for names like these and found none.")
+        elif kind == "count":
+            out.append(f"Counted in the records that {many(s['found'], 'grant')} of this program {'was' if s['found'] == 1 else 'were'} kept going around then.")
         elif kind == "check":
             out.append(s["found"].replace("n't", "n’t"))
         elif kind == "seal":
@@ -108,7 +119,7 @@ def steps_of(trace: dict, dated=lambda s: s) -> list[str]:
     if agent == "investigator" and looked:
         at = next(i for i, x in enumerate(out) if x.startswith("Thought about where")) + 1
         n = len(looked[-1].get("naming_the_program", []))
-        out.insert(at, f"Searched 7,686 government notes. " + (f"{many(n, 'passage')} named the program." if n else "None of the closest named the program."))
+        out.insert(at, f"Searched {here().shelf}. " + (f"{many(n, 'passage')} named the program." if n else "None of the closest named the program."))
     if agent == "investigator":
         out.append("Used that reason and went on to the next lead." if trace.get("covered_by") else "" if trace["quittance"] else "Left the lead open.")
     elif agent == "sealer":
@@ -135,6 +146,7 @@ def raw(trace: dict) -> str:
                                                                         for k, v in s["said"].items() if v != "")),
                 "look_up": lambda: (f"Search the library for “{s['asked']}”", many(len(s["found"]), "passage")),
                 "names": lambda: ("Look for later names", many(len(s["found"]), "name")),
+                "count": lambda: ("Count the program’s extended grants", f"{s['found']:,}"),
                 "check": lambda: ("Look for the quote in the note", s["found"]),
                 "write": lambda: ("Write the reason", f"Learning {s['memory'][:8]}"),
                 "seal": lambda: ("Seal it", f"Learning {s['memory'][:8]} is shared"),

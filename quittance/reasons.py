@@ -45,6 +45,9 @@ class Quittance:
     started_from: str | None = None     # only agreements that started in this span, where the source covers no others
     started_to: str | None = None
     ran_until: str | None = None        # only agreements that ran at least this long, where the source is about later years
+    due_from: str | None = None         # only agreements first due to end in this span, where a source is about one group of them
+    due_to: str | None = None
+    max_extra_days: int | None = None   # and kept going no longer than this
     sealed_by: str | None = None        # the agent that checked it. Never the one that wrote it
     decided_on: str = field(default_factory=lambda: dt.date.today().isoformat())
     id: str = field(default_factory=lambda: uuid.uuid4().hex[:12])
@@ -119,6 +122,8 @@ def fits(c: Quittance, lead: Lead, db) -> tuple[bool, str]:
     if c.reason == "program_design":
         if c.program != lead.facts.get("program"):
             return False, "It covers a different program."
+        if far := _out_of_reach(c, lead):
+            return False, far
         if (lead.facts.get("program_percent") or 100) < 80:
             return False, "Most of this recipient's money came from other programs."
         started = str(lead.facts.get("starts_on"))
@@ -132,12 +137,26 @@ def fits(c: Quittance, lead: Lead, db) -> tuple[bool, str]:
         return _renamed(c, lead, db)
     elif c.subject != lead.subject:
         return False, "It covers a different case."
+    if far := _out_of_reach(c, lead):
+        return False, far
     value = lead.facts.get("current_value")
     if c.max_value is not None and value is not None and value > c.max_value:
         return False, f"The value has passed ${c.max_value:,.0f}, the most this reason covered."
     if c.reason == "continues_as":
         return _funded_later(db, "recipient_key = %s", (c.continues_as,), lead)
     return True, REASONS[c.reason]
+
+
+def _out_of_reach(c: Quittance, lead: Lead) -> str:
+    """Where a source is about grants that were due to end around one time, why this lead isn't one of them."""
+    if not c.due_from:
+        return ""
+    due, end = lead.facts["first_end"], lead.facts["last_end"]
+    if not c.due_from <= due <= c.due_to:
+        return f"The source was printed at another time, and this one was due to end on {due}."
+    if (dt.date.fromisoformat(end) - dt.date.fromisoformat(due)).days > c.max_extra_days:
+        return f"It was kept going until {end}, longer than one extension explains."
+    return ""
 
 
 def _extended(c: Quittance, lead: Lead) -> tuple[bool, str]:
