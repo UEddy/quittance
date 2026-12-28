@@ -1,4 +1,7 @@
-from quittance.site import lead_page, money, says
+import re
+from pathlib import Path
+
+from quittance.site import USE, WHO, lead_page, money, says
 from quittance.tally import cuts, tally
 
 LEAD = {"lead": "abc", "check": "grew_by_amendment", "investigated": False, "raised_shared": True, "quittance": None,
@@ -25,3 +28,11 @@ def test_names_from_the_file_are_never_markup():
 def test_a_lead_reads_as_a_sentence():
     assert says(LEAD) == "This agreement was first published at $1 million. After 1 amendment it stands at $5 million, 5 times as much."
     assert money(1_894_363_000) == "$1.89 billion"
+
+
+def test_the_front_page_and_the_readme_give_the_same_instructions():
+    readme = " ".join((Path(__file__).parent.parent / "README.md").read_text().replace("**", "").split())
+    for block in re.findall(r"<code>(.+?)</code>", USE, re.S):
+        assert " ".join(block.split()) in readme
+    for who in re.findall(r"<li>(.+?)</li>", WHO, re.S):
+        assert " ".join(re.sub("<[^>]+>", "", who).split()) in readme

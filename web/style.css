@@ -100,6 +100,10 @@ a:hover { text-decoration-thickness: .13em; }
 .sheet ol { margin: 0; padding-left: 1.3rem; max-width: var(--measure); }
 .sheet li { margin-bottom: .45rem; padding-left: .3rem; }
 .sheet ul { margin: 0; padding-left: 1.1rem; max-width: var(--measure); }
+.sheet .after { margin-top: 1rem; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 1.6rem clamp(2rem, 6vw, 6rem); }
+.two > * { min-width: 0; display: flex; flex-direction: column; }
+.two pre { margin: auto 0 1.4rem; }
 blockquote { margin: 0 0 1.1rem; font-style: italic; font-size: 1.35rem; line-height: 1.38; max-width: 34rem; }
 dl { margin: 0 0 1rem; max-width: 42rem; }
 dt { font-weight: 600; }
@@ -181,8 +185,9 @@ footer p:last-child { margin: 0; }
   .sheet > * { margin-bottom: 2.8rem; }
   .bar { display: block; }
   .bar { padding-top: .6rem; padding-bottom: .3rem; }
-  .bar nav { margin: 0; }
-  .bar nav a + a { margin-left: 1.3rem; }
+  .bar nav { margin: 0; display: flex; justify-content: space-between; gap: .3rem; max-width: 25rem; }
+  .bar nav a + a { margin-left: 0; }
+  .two { display: block; }
   .count h2 { min-height: 0; }
   .sides { display: block; }
   .sides section + section { margin-top: 2.6rem; }

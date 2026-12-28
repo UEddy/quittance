@@ -46,7 +46,7 @@ def page(title: str, body: str, depth=0, kind="plain") -> str:
     up = "../" * depth
     links = "".join(f'<a href="{up}{to}"{" aria-current=page" if kind == at else ""}>{name}</a>' for at, to, name in (
         ("follow", "follow.html", "Follow one"), ("lead", "index.html#leads", "Leads"), ("reasons", "reasons.html", "Reasons"),
-        ("report", "report.html", "Report")))
+        ("report", "report.html", "Report"), ("use", "index.html#use", "Use it")))
     return f"""<!doctype html>
 <html lang="en">
 <head>

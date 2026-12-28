@@ -238,6 +238,8 @@ A second auditor then ran the same two checks over the whole file.</p>
 and the Exchequer the other. When the halves were brought together and the notches met, the account was settled.</p>
 <p>Here a lead is one half and a sealed reason is the other. The notches are the lead’s real value, on the Exchequer’s own scale of widths:
 a palm is $1 billion, a thumb $100 million, a little finger $10 million and a barleycorn $1 million.</p></section>
+{WHO}
+{USE}
 <section class="wide" id="leads"><h2>All {len(leads):,} leads</h2>
 <form id="find" class="find"><label>Find an organization or department<input type="search" name="q" autocomplete="off"></label>
 <label>Check<select name="check"><option value="">Both</option><option value="grew_by_amendment">Grew by amendment</option><option value="went_quiet">Went quiet</option></select></label>
@@ -250,6 +252,30 @@ a palm is $1 billion, a thumb $100 million, a little finger $10 million and a ba
 and its number leads to the published record.</p></section>
 </div>""", kind="front")
 
+
+WHO = """<section id="who"><h2>Who it’s for</h2>
+<ul><li><b>Audit offices and internal auditors</b>, who have to show why a flagged payment was dropped, not only that it was.</li>
+<li><b>Departments and foundations that give grants</b>, who want to know what an auditor will ask before the auditor asks it.</li>
+<li><b>Journalists and watchdog groups</b>, who work from the same public files with far fewer people.</li></ul>
+<p class="after">It isn’t for deciding that somebody did wrong. It clears what a published source can explain, and leaves the rest to a person.</p></section>"""
+
+USE = """<section id="use"><h2>How to use it</h2>
+<ol><li><a href="follow.html">Follow one decision</a> from the question to the answer another agent had already sealed.</li>
+<li><a href="#leads">Find an organization or a department</a> in the list of leads. Each lead has a page with its published rows, every step
+the agents took and the query that raised it.</li>
+<li><a href="reasons.html">Read a sealed reason</a>, with the source it rests on and every lead it explained.</li>
+<li><a href="report.html">Check the figures</a> in the audit report.</li></ol></section>
+<section class="wide" id="run"><h2>Run it on your own machine</h2>
+<div class="two"><div><p>Start with one recorded decision. From a copy of the code, this needs only Python 3.11 or later.</p>
+<pre><code>pip install -e .
+quittance explain results/2026-12-27.json d7ee13cc7e1a</code></pre></div>
+<div><p>Then run a small audit on 957 real rows. It needs an empty Postgres database and Meko running, but no model, because the model’s
+answers come with the sample.</p>
+<pre><code>export DATABASE_URL=postgresql://localhost/a_new_database
+export MEKO_TOKEN=$(meko token)
+sh sample/run.sh</code></pre></div></div>
+<p>It raises 21 leads, writes and seals six reasons, then audits again with them. 10 leads are still open at the end. The README has the
+steps for all """ + ROWS + """ rows.</p></section>"""
 
 ASKED = {"sole_source": "Was this awarded without a competition?", "shared_directors": "Do these organizations share directors?",
          "money_loops": "Did the money come back around?", "results_delivered": "Did the project deliver?"}

@@ -30,6 +30,33 @@ and a shorter list of leads that still need a person.
 
 It isn't for deciding that somebody did wrong. It clears what a published source can explain, and leaves the rest to a person.
 
+## How to use it
+
+**On the website**, with nothing to install:
+
+1. [Follow one decision](https://quittance-liard.vercel.app/follow.html) from the question to the answer another agent had already sealed.
+2. [Find an organization or a department](https://quittance-liard.vercel.app/#leads) in the list of leads. Each lead has a page with its
+   published rows, every step the agents took and the query that raised it.
+3. [Read a sealed reason](https://quittance-liard.vercel.app/reasons.html), with the source it rests on and every lead it explained.
+4. [Check the figures](https://quittance-liard.vercel.app/report.html) in the audit report.
+
+**On your own machine**, start with one recorded decision. This needs only Python 3.11 or later:
+
+    git clone https://github.com/UEddy/quittance
+    cd quittance
+    pip install -e .
+    quittance explain results/2026-12-27.json d7ee13cc7e1a
+
+**Then run a small audit.** The sample holds 957 real rows and the notes that go with them. The model's answers are kept in a file, so
+it needs an empty Postgres database and [Meko](https://github.com/yugabyte/meko) running, but no model:
+
+    export DATABASE_URL=postgresql://localhost/a_new_database
+    export MEKO_TOKEN=$(meko token)
+    sh sample/run.sh
+
+It raises 21 leads, writes and seals six reasons, then audits again with them. 10 leads are still open at the end. It took about
+half a minute here. To audit all 1,383,317 rows, see [Run all of it](#run-all-of-it).
+
 ## Why Canada is the example
 
 Canada's file has what the idea needs:
@@ -184,18 +211,6 @@ All of this is counted from what the agents kept in Meko, in [`results/2026-12-2
   order passages in exactly the same way each time, so 18 of its 504 questions were new and went to the model. One program's reason was
   written from a different note, and the sealer refused a fourth reason the first run never wrote. Both lists are in
   [`results/2026-12-27.repeat.json`](results/2026-12-27.repeat.json).
-
-## Try it in a few minutes
-
-The sample holds 957 real rows and the notes that go with them. The model's answers are kept in a file, so this needs Postgres and Meko
-but no model:
-
-    pip install -e .
-    export DATABASE_URL=postgresql://localhost/a_new_database
-    export MEKO_TOKEN=$(meko token)
-    sh sample/run.sh
-
-It raises the leads, investigates them, seals the reasons, audits again and prints what changed.
 
 ## Run all of it
 
