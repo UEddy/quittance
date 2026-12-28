@@ -236,6 +236,8 @@ class Investigator(Agent):
         around = self.place.spans(date, *reach)
         with trace.step("count", "postgres", asked=f"{lead.facts['program']}, due to end from {around['due_from']} to {around['due_to']}") as did:
             did["found"] = kept = self.db.execute(self.place.kept_going, (lead.facts["program"], around["due_from"], around["due_to"])).fetchone()[0]
+        if not said["recipients"] and not said["months_added"]:      # nothing in it to hold against the records
+            return False, reach, "One notice says neither how many grants it is about nor for how long."
         several = said["recipients"] == 0 or said["recipients"] * 2 >= kept
         return several, reach, f"One notice is about {said['recipients']} grants, and {kept} of this program's were kept going around then."
 

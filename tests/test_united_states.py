@@ -112,3 +112,18 @@ def test_a_recipient_is_named_by_its_name_and_not_by_loose_words():
 def test_what_will_be_done_cant_explain_what_was_done_long_before():
     assert UNITED_STATES.spans("2025-08-07", 12, True)["due_from"] == "2025-06-07"
     assert UNITED_STATES.spans("2025-08-07", 12, False)["due_from"] == "2024-08-06"
+
+
+def test_a_notice_with_no_number_and_no_length_explains_nothing():
+    from types import SimpleNamespace as Some
+    from quittance.investigate import DONE, Investigator
+    import contextlib
+    def reads(recipients, months, kept=70):
+        agent = Investigator.__new__(Investigator)
+        agent.place, agent.role = UNITED_STATES, ""
+        agent.think = lambda *a, **k: {"recipients": recipients, "months_added": months, "when": DONE}
+        agent.db = Some(execute=lambda *a: Some(fetchone=lambda: [kept]))
+        trace = Some(step=lambda *a, **k: contextlib.nullcontext({}))
+        lead = Some(facts={"program": "HEALTH CENTER CLUSTER (H80)"})
+        return agent.how_far(lead, {"date_received": "2018-03-15"}, {"text": "", "note": ""}, trace)[0]
+    assert not reads(0, 0) and reads(0, 12) and not reads(4, 12) and reads(37, 0, 40)
