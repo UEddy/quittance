@@ -40,7 +40,9 @@ AGREEMENTS, MONEY, SERVICE = "existing agreements run longer", "the program runs
 ONE, NOTHING = "one single agreement or project", "none of these"
 SCOPE = shape(what_the_sentence_says=TEXT, what_was_extended={"type": "string", "enum": [AGREEMENTS, MONEY, SERVICE, ONE, NOTHING]})
 CALLED = shape(name_in_the_titles=TEXT)
-REACH = shape(recipients={"type": "integer", "minimum": 0}, months_added={"type": "integer", "minimum": 0})
+DONE, COMING = "it has already been done", "it is being done now or will be done"
+REACH = shape(who_gets_what_and_how_long=TEXT, recipients={"type": "integer", "minimum": 0}, months_added={"type": "integer", "minimum": 0},
+              when={"type": "string", "enum": [DONE, COMING]})
 HABIT = shape(comparison=TEXT, one_habit={"type": "boolean"}, reason=TEXT)
 SPEAKS_FOR = ("A note about the program '{program}' says:\n\n“{quote}”\n\nIn a few words, say what this sentence says was extended, renewed or "
               f"given more. Then choose what that is: '{AGREEMENTS}', '{MONEY}', '{SERVICE}' when the program only opened to more people "
@@ -49,8 +51,10 @@ TITLES = ("The records call a program '{program}'. Its federal listing is '{list
           "\n\nThe agency may use another name for the same program in its notices. If one of these titles names this program, give that "
           "name as the title writes it. A title that would fit any program, or that names another program, doesn't count. If none does, "
           "leave it empty.")
-HOW_FAR = ("A notice printed on {date} says:\n\n{text}\n\nHow many recipients does it say are given more time or money? Answer 0 if it says "
-           "all of them, or gives no number. And how many months does it add for each of them? Answer 0 if it doesn't say.")
+HOW_FAR = ("A notice printed on {date} says:\n\n{text}\n\nIn a few words, say who gets more time or money, and for how long. Then answer three "
+           "questions. How many recipients get it? Answer 0 only if it says all of them, or gives no number. How many months does it add "
+           "for each of them? A year is 12. Answer 0 only if it doesn't say. And by the tense of its verbs, does it say that "
+           f"'{DONE}', as in 'provided' or 'was awarded', or that '{COMING}', as in 'is extending' or 'will provide'?")
 ONE_HABIT = ("Is this one habit in how the department wrote names, so that each pair is one organization written two ways? The pairs "
              "are different organizations from each other, and that is expected. Say no if within any pair the two names look like "
              "two different organizations. Write the reason as one plain sentence about how the department used to write names "
@@ -73,6 +77,16 @@ def names(passage: str, recorded: str, in_full: str = "", share: float = 0.75) -
         elif sum(w in said for w in own) >= share * len(own):
             return True
     return False
+
+
+ANYONE = set("department of health public primary care state county city services service human community center centers and medical".split())
+
+
+def says_who(passage: str, recipient: str) -> bool:
+    """Does the passage name this recipient, as a name and not as words that happen to be in it?"""
+    passage, recipient = (squeezed(re.sub(r"['’]", "", t)) for t in (passage, recipient))
+    name = re.sub(r"^the | (the|inc|incorporated|llc|corp|corporation|ltd)$", "", re.sub(r" (inc|incorporated|llc)( the)?$", "", recipient))
+    return len(name.split()) >= 3 and not set(name.split()) <= ANYONE and f" {name} " in f" {passage} "
 
 
 def could_be_longer(lead: checks.Lead) -> bool:
@@ -135,6 +149,8 @@ class Investigator(Agent):
 
         def names_it(text):
             return names(text, program, plan["program_name_in_full"]) or bool(called) and names(text, called)
+        if self.place.one_award_named:      # a notice about this very recipient comes before one about the whole program
+            found.sort(key=lambda p: not says_who(p["text"], lead.facts["recipient"]))
         passages = [p for p in found if names_it(p["text"])][:PASSAGES]
         [s for s in trace.steps if s["kind"] == "look_up"][-1]["naming_the_program"] = [p["note"] for p in passages]
         if not passages:
@@ -166,14 +182,14 @@ class Investigator(Agent):
                 continue
             # A notice that names this very recipient can explain its grant, and nobody else's.
             alone = scope["what_was_extended"] == ONE
-            mine = self.place.one_award_named and names(p["text"], lead.facts["recipient"])
+            mine = self.place.one_award_named and says_who(p["text"], lead.facts["recipient"])
             if alone and not mine:
                 dropped = " One note says a single agreement was extended, which says nothing about the others."
                 continue
             # A note about one pilot or project inside the program can explain that project. It can't speak for the whole program.
-            whole, months = not alone and names_it(said["program_the_note_is_about"]), 0
+            whole, reach = not alone and names_it(said["program_the_note_is_about"]), ()
             if self.place.kept_going:
-                enough, months, why = self.how_far(lead, note, p, trace)
+                enough, reach, why = self.how_far(lead, note, p, trace)
                 if whole and not enough and not mine:
                     dropped = f" {why}"
                     continue
@@ -188,7 +204,7 @@ class Investigator(Agent):
                 max_yearly_times=YEARLY_TIMES if whole else None, max_value=None if whole else lead.facts["current_value"],
                 started_to=note["date_received"][:10],
                 ran_until=(dt.date.fromisoformat(note["date_received"][:10]) - LOOKS_BACK).isoformat(),
-                **self.place.spans(note["date_received"][:10], months), decided_on=dt.date.today().isoformat(),
+                **self.place.spans(note["date_received"][:10], *reach), decided_on=dt.date.today().isoformat(),
                 id=checks.digest([program if whole else lead.subject, p["note"], said["quote"]])[:12]), lead, trace, said["reason"])
             if written:
                 return written, why
@@ -211,16 +227,17 @@ class Investigator(Agent):
         name = said["name_in_the_titles"].strip()
         return name if name and any(squeezed(name) in squeezed(t) for t in titles) else ""
 
-    def how_far(self, lead, note, passage, trace) -> tuple[bool, int, str]:
+    def how_far(self, lead, note, passage, trace) -> tuple[bool, tuple, str]:
         """A notice about 19 grants can't speak for a program that kept 200 going. The number is the notice's, the count is ours."""
         date = note["date_received"][:10]
         said = self.think(trace, "how many grants it covers and for how long", self.role, HOW_FAR.format(date=date, text=passage["text"]),
-                          REACH, 60, note=passage["note"])
-        around = self.place.spans(date)
+                          REACH, 140, note=passage["note"])
+        reach = said["months_added"], said["when"] == COMING
+        around = self.place.spans(date, *reach)
         with trace.step("count", "postgres", asked=f"{lead.facts['program']}, due to end from {around['due_from']} to {around['due_to']}") as did:
             did["found"] = kept = self.db.execute(self.place.kept_going, (lead.facts["program"], around["due_from"], around["due_to"])).fetchone()[0]
         several = said["recipients"] == 0 or said["recipients"] * 2 >= kept
-        return several, said["months_added"], f"One notice is about {said['recipients']} grants, and {kept} of this program's were kept going around then."
+        return several, reach, f"One notice is about {said['recipients']} grants, and {kept} of this program's were kept going around then."
 
     def look_up(self, trace, searches):
         best = {}

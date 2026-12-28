@@ -113,7 +113,7 @@ def report_page(data: dict, name: str) -> str:
     first = (f"all {len(shut)} explained leads" if set(places) == {1} else
              f"{places.get(1, 0)} of the {len(shut)} explained leads, and never lower than place {max(places)}")
     missed = len(fig["fitting_reasons_the_search_missed"]) or "none"
-    return page("Audit report: Quittance", f"""<section class="table-cloth"><h1>Audit report, {day(name)}</h1>
+    return page("Audit report: Quittance", f"""<section class="table-cloth"><h1>Audit report, {day(name[-10:])}</h1>
 <p class="says">Every number here was counted from the traces four agents left in Meko while they checked {here().rows} published records.</p>
 <dl class="figures"><div><dt>{len(shut)} of {len(leads):,}</dt><dd>leads have an ordinary explanation. The rest are still open.</dd></div>
 <div><dt>{reuse["seconds"]:.0f} seconds</dt><dd>to settle a lead with a sealed reason, down from {each["seconds"]} to work one out.</dd></div>

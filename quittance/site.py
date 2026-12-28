@@ -55,13 +55,18 @@ def doubts(f: dict) -> list[str]:
     return out
 
 
+def set_name(name: str) -> str:
+    """A name as published, in small capitals where the whole file is written in large ones."""
+    return f'<span class="caps">{escape(name)}</span>' if here().folder else escape(name)
+
+
 def covers(q: dict) -> str:
     if q.get("program"):
         span = (f", for agreements that started from {day(q['started_from'])}" if q.get("started_from") else "") + (
             f", for agreements that started by {day(q['started_to'])}" if q.get("started_to") else "") + (
             f" and ran past {day(q['ran_until'])}" if q.get("ran_until") and not q.get("due_from") else "") + (
             f" and were due to end between {day(q['due_from'])} and {day(q['due_to'])}" if q.get("due_from") else "")
-        return (f"Every agreement in {escape(q['program'])}{span}, as long as it pays no more than "
+        return (f"Every agreement in {set_name(q['program'])}{span}, as long as it pays no more than "
                 f"{q['max_yearly_times']:g} times as much per year as at first.")
     if q.get("department"):
         return f"{escape(q['department'])}, wherever the newer name is still being funded. {escape(NAME_RULES[q['name_rule']])}"
@@ -119,7 +124,7 @@ def rows_table(rows: list[dict], first=False) -> str:
 def part(trace: dict, lead: dict, names: dict) -> str:
     """One agent's turn. A reason written while reading another lead says which one."""
     other = trace.get("lead") if trace["agent"] in ("investigator", "sealer") and trace["lead"] != lead["lead"] else None
-    about = f', on <a href="{other}.html">another lead, {escape(names[other])}</a>' if other else ""
+    about = f', on <a href="{other}.html">another lead, {set_name(names[other])}</a>' if other else ""
     steps = steps_of(trace, dated)
     return (f'<div class="turn"><h3>{AGENT[trace["agent"]]}{about}</h3><p>{escape(steps[-1])}</p>'
             f'<details><summary>{many(len(steps), "step")}</summary><ol>'
@@ -128,7 +133,7 @@ def part(trace: dict, lead: dict, names: dict) -> str:
 
 def lead_page(lead: dict, quittances: dict, refused: dict, rows: list[dict], names: dict) -> str:
     f, check = lead["facts"], CHECKS[lead["check"]]
-    where = escape(f["department"] or "an unnamed department") + (f", {escape(f['program'])}" if f.get("program") else "")
+    where = escape(f["department"] or "an unnamed department") + (f", {set_name(f['program'])}" if f.get("program") else "")
     shown = (here().two_rows.format(where=where) if lead["check"] == "grew_by_amendment"
              else f"Its {'20 largest agreements' if f['agreements'] > 20 else 'agreements'}, most of the money coming from {where}.")
     doubt = "".join(f"<p>{escape(d)}</p>" for d in doubts(f))
@@ -184,11 +189,14 @@ def named(leads: list[dict], whole: bool) -> str:
         f'<b>{escape(r["facts"]["recipient"])}</b><span>{money(r["facts"]["current_value"])}</span></a></li>' for r in leads) + "</ul>"
 
 
-def field(leads: list[dict], across: int, kind: str) -> str:
-    """The leads that are still open, as small sticks. They are here to be seen together. The list below has each one."""
-    cells = "".join(small(r["facts"]["current_value"], False, 1 + i % across * 40, 5 + i // across * 15) for i, r in enumerate(leads))
+def field(leads: list[dict], across: int, kind: str, whole=False) -> str:
+    """Leads as small sticks. They are here to be seen together. The list below has each one."""
+    cells = "".join(small(r["facts"]["current_value"], whole, 1 + i % across * 40, 5 + i // across * 15) for i, r in enumerate(leads))
     return (f'<svg class="field {kind}" viewBox="0 0 {across * 40 - 2} {15 * (-(-len(leads) // across)) + 2}" role="img" '
-            f'aria-label="{len(leads):,} split sticks">{cells}</svg>')
+            f'aria-label="{len(leads):,} {"joined" if whole else "split"} sticks">{cells}</svg>')
+
+
+NAMED = 36      # as many as can be read before the eye gives up. The rest are laid out small
 
 
 def wall(data: dict, leads: list[dict]) -> str:
@@ -196,11 +204,13 @@ def wall(data: dict, leads: list[dict]) -> str:
     alone, shared = sum(r["raised_alone"] for r in leads), sum(r["raised_shared"] for r in leads)
     read, sealed = sum(r["investigated"] for r in leads), len(data["quittances"])
     shut, still = [r for r in leads if not r["raised_shared"]], [r for r in leads if r["raised_shared"]]
+    big, rest = (shut[:NAMED], shut[NAMED:]) if len(shut) > NAMED + 6 else (shut, [])
+    more = field(rest, 21, "desk", True) + field(rest, 10, "phone", True) if rest else ""
     return f"""<section class="table-cloth wall" id="wall">
 <div class="count"><h2 id="tell" data-alone="Working alone, every auditor raises all {alone:,} leads" data-shared="With shared reasons, {alone - shared} of {alone:,} leads are explained">With shared reasons, {alone - shared} of {alone:,} leads are explained</h2>
 <div class="switch" role="group" aria-label="Shared memory"><button type="button" data-set="alone" aria-pressed="false">Working alone</button><button type="button" data-set="remembering" aria-pressed="true">Sharing reasons</button></div></div>
 <div class="key"><p>It took {sealed} reasons, written while reading {read} of the leads. Each stick is a lead, and its notches add up to its value.</p>{scale()}</div>
-<div class="sides"><section><h3><span data-alone="{alone - shared} that a shared reason would explain" data-shared="{alone - shared} explained">{alone - shared} explained</span><span class="phone">, the 12 largest</span></h3>{named(shut, True)}</section>
+<div class="sides"><section><h3><span data-alone="{alone - shared} that a shared reason would explain" data-shared="{alone - shared} explained">{alone - shared} explained</span><span class="phone">, the 12 largest</span></h3>{named(big, True)}{more}</section>
 <section><h3 data-alone="{shared:,} more, the largest first" data-shared="{shared:,} still open, the largest first">{shared:,} still open, the largest first</h3>{named(still[:8], False)}
 {field(still[8:], 14, "desk")}{field(still[8:158], 10, "phone")}<p class="phone key">These are the next 150.</p></section></div>
 </section>"""

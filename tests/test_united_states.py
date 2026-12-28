@@ -6,6 +6,7 @@ import pytest
 from quittance import checks, notices
 from quittance.checks import Refused
 from quittance.country import CANADA, UNITED_STATES, here
+from quittance.investigate import says_who
 from quittance.load import load
 from quittance.people import is_person
 from quittance.reasons import Quittance, fits
@@ -100,3 +101,14 @@ def test_each_country_speaks_of_its_own_records():
 def test_a_notice_keeps_the_agencys_own_words():
     notice = {"number": "2013-1", "title_en": "A title", "date_received": "2013-05-01", "summary": "It was extended.", "dates": "", "address": "https://x"}
     assert notices.key(notice) == "2013-1_2013-05-01" and notices.text(notice).endswith("It was extended.") and notices.worth_reading(notice)
+
+
+def test_a_recipient_is_named_by_its_name_and_not_by_loose_words():
+    text = "BCHN will be extended. Bronx Community Health Network runs a center for health services."
+    assert says_who(text, "BRONX COMMUNITY HEALTH NETWORK, INC.") and not says_who(text, "HEALTH SERVICES CENTER, INC.")
+    assert says_who("HRSA will fund the National Institute for Children's Health Quality.", "NATIONAL INSTITUTE FOR CHILDRENS HEALTH QUALITY, INC.")
+
+
+def test_what_will_be_done_cant_explain_what_was_done_long_before():
+    assert UNITED_STATES.spans("2025-08-07", 12, True)["due_from"] == "2025-06-07"
+    assert UNITED_STATES.spans("2025-08-07", 12, False)["due_from"] == "2024-08-06"

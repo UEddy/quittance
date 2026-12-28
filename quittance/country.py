@@ -34,7 +34,7 @@ class Country:
     params: dict = field(default_factory=dict)  # a check's limits, where they differ from the usual ones
     growth: str = ("First value ${first_value:,.0f}, now ${current_value:,.0f} after {amendments} amendments.\n"
                    "Started {starts_on}. First end date {first_end}, now {last_end}. ")
-    spans: Callable[[str, int], dict] = lambda printed, months=0: {}   # how far a source about a whole program reaches, from the day it was printed
+    spans: Callable[..., dict] = lambda printed, *reach: {}   # how far a source about a whole program reaches, from the day it was printed
     one_award_named: bool = False               # do the sources name who was given an extension?
     look_through: int = 20                      # how many passages of a search are considered
     kept_going: str = ""                        # a query for how many of a program's grants were extended around a time, where sources say how many
@@ -62,10 +62,11 @@ class Country:
         return import_module(f".{self.loader}", __package__)
 
 
-def one_extension(printed: str, months: int = 0) -> dict:
-    """A United States notice is about the grants due to end around then, and adds the time it says, or two years at most."""
+def one_extension(printed: str, months: int = 0, coming: bool = False) -> dict:
+    """A United States notice is about the grants due to end around then, and adds the time it says, or two years at most.
+    One that says what will be done can't explain what had been done long before."""
     day, year = dt.date.fromisoformat(printed), dt.timedelta(days=366)
-    return {"due_from": (day - year).isoformat(), "due_to": (day + year).isoformat(),
+    return {"due_from": (day - (dt.timedelta(days=61) if coming else year)).isoformat(), "due_to": (day + year).isoformat(),
             "max_extra_days": min(800, months * 31 + 31) if months > 0 else 800}
 
 
@@ -128,7 +129,7 @@ UNITED_STATES = Country(
                 "its grants were due to end. Leads about a grant to one private person were left out."),
     kept_going=("select count(*) from grants.rounds r join grants.rows l on l.row_id = r.last_row "
                 "where l.program = %s and r.planned_end between %s and %s"),
-    spans=one_extension, code=r"\s*\([A-Z][A-Z0-9]{2}\)$", folder="us", paper="notice", shelf="2,504 public notices", number=lambda r: r["agreement"].split("_")[2],
+    spans=one_extension, code=r"\s*\([A-Z][A-Z0-9]{2}\)$", folder="us", paper="notice", rows="404,954", shelf="2,504 public notices", number=lambda r: r["agreement"].split("_")[2],
     credit=("<p>Built on USAspending’s published grants of the Health Resources and Services Administration, from the files of 6 December "
             "2026, and on the agency’s notices in the Federal Register, read on 28 December 2026. A lead is something to look into. It is "
             "never a claim of wrongdoing.</p>"),

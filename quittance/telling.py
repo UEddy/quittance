@@ -61,7 +61,7 @@ def thought(s: dict) -> str:
     if about == "how many grants it covers and for how long":
         n, months = said["recipients"], said["months_added"]
         return (f"Read how far the notice reaches: {many(n, 'grant') if n else 'no number of grants given'}, "
-                f"{many(months, 'more month') if months else 'no length given'}.")
+                f"{many(months, 'more month') if months else 'no length given'}, {said['when'].removeprefix('it ')}.")
     if about == "whether the sentence speaks for the whole program":
         return f"Asked what that sentence says was extended, and chose “{said['what_was_extended']}”."
     if about == "other names it may have":

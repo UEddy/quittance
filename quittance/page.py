@@ -63,7 +63,7 @@ def page(title: str, body: str, depth=0, kind="plain") -> str:
 <link rel="icon" href="{up}mark.svg">
 <link rel="stylesheet" href="{up}style.css">
 </head>
-<body class="{kind}">
+<body class="{f"{kind} {here().folder}".strip() if kind != here().folder else kind}">
 <a class="skip" href="#main">Skip to the page</a>
 <header class="bar">
 <a class="home" href="{up}index.html">{mark(44, cut="#23405a")}<span>Quittance</span></a>
