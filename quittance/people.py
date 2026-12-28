@@ -31,3 +31,22 @@ def withhold(lead: dict) -> dict:
         if name:
             text = text.replace(json.dumps(name, ensure_ascii=False)[1:-1], json.dumps(shown, ensure_ascii=False)[1:-1])
     return json.loads(text)
+
+
+def compared_with(steps: list[dict]) -> set[str]:
+    """Every name a search of the records brought back, whoever it belongs to."""
+    return {found["recipient"] for step in steps if step.get("kind") == "names"
+            for found in step.get("found") or [] if isinstance(found, dict)}
+
+
+def without_people(value, names: set[str], db):
+    """The same thing with the people among these names left out. A search for a lost organization can turn up a researcher."""
+    if not names:
+        return value
+    people = {who[0] for who in db.execute(
+        "select distinct recipient, recipient_type, owner_org from grants.rows where recipient = any(%s)",
+        (sorted(names),)) if is_person(*who)}
+    text = json.dumps(value, ensure_ascii=False)
+    for name in sorted(people, key=len, reverse=True):
+        text = text.replace(json.dumps(name, ensure_ascii=False)[1:-1], "A researcher")
+    return json.loads(text)

@@ -17,7 +17,7 @@ from pathlib import Path
 import psycopg
 
 from .memory import Meko
-from .people import is_person, withhold
+from .people import compared_with, is_person, withhold, without_people
 from .reasons import fits
 from .trace import quittances_in, records_unchanged, replay, same_lead
 
@@ -122,13 +122,14 @@ def report(memory, run: str, db) -> dict:
 
     def told(i, q):
         return {**{k: v for k, v in asdict(q).items() if v is not None}, "trace": trace_of(wrote[i]), "seal": trace_of(judged[i])}
-    return {"run": run, "diary": diary(memory, run), "figures": {**figures(by, quittances, db),
+    met = set().union(*(compared_with(c["turn"]["metadata"]["steps"]) for c in by["investigator"]))
+    return without_people({"run": run, "diary": diary(memory, run), "figures": {**figures(by, quittances, db),
                                     "replayed": len(replays), "replayed_the_same": sum(ok for _, ok, _ in replays),
                                     "replayed_differently": [(lead, said) for lead, ok, said in replays if not ok],
                                     "records_unchanged": sum(unchanged.values())},
             "quittances": {i: told(i, q) for i, q in quittances.items()},
             "refused": {i: told(i, q) for i, q in written.items() if i in judged and i not in quittances},
-            "leads": [withhold(r) if people & set(r["row_ids"]) else r for r in leads]}
+            "leads": [withhold(r) if people & set(r["row_ids"]) else r for r in leads]}, met, db)
 
 
 def save(data: dict, out: Path):

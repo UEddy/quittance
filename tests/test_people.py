@@ -1,6 +1,6 @@
 import pytest
 
-from quittance.people import is_person, withhold
+from quittance.people import compared_with, is_person, withhold, without_people
 
 
 @pytest.mark.parametrize("name, kind, owner, person", [
@@ -20,3 +20,12 @@ def test_a_withheld_name_is_gone_from_the_whole_lead():
             "facts": {"recipient": "Doe, Jane", "recipient_key": "name:doe jane", "program": "Alliance"}}
     said = str(withhold(lead)).lower()
     assert "doe" not in said and "jane" not in said and "110_1" in said
+
+
+def test_a_researcher_met_in_a_search_is_not_named(db, fill):
+    fill({"recipient_legal_name": "Doe, Jane", "recipient_type": "P", "owner_org": "nserc-crsng"},
+         {"recipient_legal_name": "Jane Doe Foundation", "recipient_type": "N", "owner_org": "nserc-crsng"})
+    steps = [{"kind": "names", "found": [{"recipient": "Doe, Jane"}, {"recipient": "Jane Doe Foundation"}]},
+             {"kind": "think", "name": "Doe, Jane", "said": {"difference": "The second is 'Doe, Jane', a person."}}]
+    said = str(without_people(steps, compared_with(steps), db))
+    assert "Doe, Jane" not in said and "Jane Doe Foundation" in said and "'A researcher', a person" in said
