@@ -288,7 +288,8 @@ USE = """<section id="use"><h2>How to use it</h2>
 <li><a href="#leads">Find an organization or a department</a> in the list of leads. Each lead has a page with its published rows, every step
 the agents took and the query that raised it.</li>
 <li><a href="reasons.html">Read a sealed reason</a>, with the source it rests on and every lead it explained.</li>
-<li><a href="report.html">Check the figures</a> in the audit report.</li></ol></section>
+<li><a href="report.html">Check the figures</a> in the audit report.</li>
+<li><a href="us/index.html">See a second country</a>, where the same agents read United States health grants.</li></ol></section>
 <section class="wide" id="run"><h2>Run it on your own machine</h2>
 <div class="two"><div><p>Start with one recorded decision. From a copy of the code, this needs only Python 3.11 or later.</p>
 <pre><code>pip install -e .
