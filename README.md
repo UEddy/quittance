@@ -287,7 +287,7 @@ The United States audit is the same commands with `QUITTANCE_COUNTRY=us`, a data
     python -m quittance.report us-dec-29 results/us-2026-12-29.json
     python -m quittance.site results/us-2026-12-29.json site/us
 
-The run asked the model 519 questions, 146 minutes of thinking on four ordinary processor cores. To repeat it
+Canada's run asked the model 519 questions, 146 minutes of thinking on four ordinary processor cores. To repeat it
 without the model, set `QUITTANCE_ANSWERS=results/2026-12-27.answers.jsonl` instead of `QUITTANCE_MODEL`. A question that isn't
 in that file is never guessed at, and a lead that needs one stays open. Run that way, it explained the same 34.
 
