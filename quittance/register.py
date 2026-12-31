@@ -1,8 +1,9 @@
 """A third shelf for Canada: the names each registered charity has gone by, from the government's yearly lists of charities.
 
 When an organization takes a name that shares no word with its old one, no search of the grant records will find it. The list of charities
-gives every charity one number for life, so two names under one number are one organization. This reads a list every few years from
-open.canada.ca's own data service and keeps the charities that changed name and that the grant records mention.
+gives every charity one number for life, so two names under one number are one organization. This reads the list for some of the years since
+2000 from open.canada.ca's own data service and keeps the charities that changed name and that the grant records mention. Many older lists
+were published again with newer names, so a year here says which list a name is in, not when it was used.
 
   QUITTANCE_COUNTRY=canada-register python -m quittance.library data/register
 """
@@ -20,8 +21,8 @@ from .fetch import SERVICE
 from .names import words
 
 SHELF = "charity-register"
-LISTS = {2006: "0c0537c5-8937-44c5-a37f-d924f6385719", 2010: "08e0fcd5-0e7e-48eb-98a1-48db5b6d7cf7", 2012: "b756a1f1-4ace-4633-86e4-147b09a0d92d",
-         2015: "fc9ae221-a99c-4aad-8a19-6a5270a4ceb9", 2018: "1d8845d2-9a88-4b9f-a25d-81a9cbec028f", 2021: "40043933-3e30-4c9a-813d-ccfdacdaf5db",
+LISTS = {2000: "3c778b82-1887-4d44-90d4-282957483884", 2004: "cd4ca9f2-17a1-437d-8b1d-59a076c40158", 2006: "0c0537c5-8937-44c5-a37f-d924f6385719",
+         2008: "7fb4a85e-b344-46a1-b924-e2928ccd2da3", 2012: "b756a1f1-4ace-4633-86e4-147b09a0d92d", 2018: "1d8845d2-9a88-4b9f-a25d-81a9cbec028f",
          2024: "694fdc72-eae4-4ee0-83eb-832ab7b230e3"}
 PAGE = "https://open.canada.ca/data/en/dataset/80c00cdb-1358-415c-bb8b-0de7f12675b8"      # the latest of them
 
@@ -57,7 +58,7 @@ def listed(out: Path) -> dict[int, list]:
 
 
 def renamed(lists: dict[int, list]) -> list[dict]:
-    """The charities listed under more than one name, and the years each name was used."""
+    """The charities listed under more than one name, and the lists each name is in."""
     charities = {}
     for year, rows in sorted(lists.items()):
         for number, name in rows:
@@ -86,8 +87,12 @@ def worth_reading(charity: dict) -> bool:
     return len(charity["names"]) > 1
 
 
+def where(years: list[int]) -> str:
+    return f"list for {years[0]}" if len(years) == 1 else f"lists for {', '.join(map(str, years[:-1]))} and {years[-1]}"
+
+
 def lines(charity: dict) -> list[str]:
-    return [f"Listed as {name} in {', '.join(map(str, years))}." for name, years in charity["names"]]
+    return [f"In the {where(years)}: {name}." for name, years in charity["names"]]
 
 
 def text(charity: dict) -> str:
@@ -109,5 +114,5 @@ def other_names(charity: dict, name: str) -> list[str]:
 
 def proof(charity: dict) -> str:
     """One line for a reason's evidence: the number, the names under it and where the list is."""
-    names = "; ".join(f"{name} ({years[0] if len(years) == 1 else f'{years[0]} to {years[-1]}'})" for name, years in charity["names"])
+    names = "; ".join(f"{name} ({where(years)})" for name, years in charity["names"])
     return f"List of charities, one number, {charity['number']}: {names}, {charity['date_received']}: {PAGE}"

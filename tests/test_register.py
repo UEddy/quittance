@@ -19,7 +19,7 @@ SAID = {"difference": "One is the older name.", "same_organization": True, "reas
 def test_only_charities_that_changed_name_are_kept():
     charity, = register.renamed(LISTS)
     assert charity == {"number": "119130383", "date_received": "2024-12-31", "names": [["Oldname Relief", [2010]], ["Tearaway Canada", [2021, 2024]]]}
-    assert register.lines(charity) == ["Listed as Oldname Relief in 2010.", "Listed as Tearaway Canada in 2021, 2024."]
+    assert register.lines(charity) == ["In the list for 2010: Oldname Relief.", "In the lists for 2021 and 2024: Tearaway Canada."]
 
 
 @pytest.fixture
