@@ -229,7 +229,8 @@ About 3,500 lines of Python and 400 of SQL. Each file opens with what it is for.
 |---|---|
 | One audit from start to finish, and how a stopped one carries on | [`run.py`](quittance/run.py) |
 | The auditors and the sealer | [`agents.py`](quittance/agents.py) |
-| The investigator, and what it asks the model | [`investigate.py`](quittance/investigate.py), [`thinking.py`](quittance/thinking.py) |
+| The investigator | [`investigate.py`](quittance/investigate.py) |
+| How it looks into an agreement that grew, and a name that stopped | [`grew.py`](quittance/grew.py), [`moved.py`](quittance/moved.py) |
 | What a reason is, and how it is tested on the records | [`reasons.py`](quittance/reasons.py) |
 | Everything that talks to Meko | [`memory.py`](quittance/memory.py) |
 | What is kept of each decision, and how it is replayed | [`trace.py`](quittance/trace.py) |
