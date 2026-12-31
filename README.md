@@ -25,13 +25,38 @@ Quittance keeps the explanation. One agent finds it in a published source, and a
 on any agent can use it, as long as it holds on the records of its own lead. What builds up is a shelf of reasons, each with its source,
 and a shorter list of leads that still need a person.
 
-## Who it's for
+## Who it's for, and the business behind it
 
 - **Audit offices and internal auditors**, who have to show why a flagged payment was dropped, not only that it was.
 - **Departments and foundations that give grants**, who want to know what an auditor will ask before the auditor asks it.
 - **Journalists and watchdog groups**, who work from the same public files with far fewer people.
 
 It isn't for deciding that somebody did wrong. It clears what a published source can explain, and leaves the rest to a person.
+
+**What an office would pay for is the second look it doesn't have to take.** Working out one lead took the model 81 seconds. Using a reason
+that was already sealed took 22, and left a record of why the lead was dropped.
+
+| | What they get | Who pays |
+|---|---|---|
+| Free | The code, the checks and the reasons sealed for public files, to run yourself | Nobody |
+| By the year | A hosted service that loads each new release, runs the audit again, keeps the office's own reasons private and hands over the record behind every dropped lead | Audit offices, and departments that give grants |
+| Once | Setting up a new country or funder: its loading, rules, checks and sources | Whoever needs it added |
+
+It costs little to run. The model is open and works on an ordinary computer, so no question carries a fee.
+
+**The next market is bank alerts.** Checks for money laundering and sanctions work the same way: fixed rules raise an alert, and a person
+has to find out whether it is ordinary and write down why it was closed. In 2017 the banks in one United States survey [reviewed about 16 million
+alerts and filed over 640,000 reports of suspicious activity](https://www.banking.senate.gov/imo/media/doc/Baer%20Testimony%206-20-19.pdf).
+A bank could run Quittance on its own computers, so its customers' records would never have to leave.
+
+**The edge is a shared reason that has been checked.** It is written once, a second agent tries to fault it, and it is tested again on every
+case that uses it. Anyone can open the record behind a closed case. If a reason turns out to be wrong, every decision that rested on it can
+be found and made again.
+
+**This is still a plan.** Quittance has no customers, and no price has been tested. It has never been tried on bank alerts, which would need
+their own rules and sources. Shared reasons explained 34 of 1,274 leads in Canada and 73 of 1,382 in the United States, about 3% and 5%, and
+an office would want far more than that before paying. The agents have one shelf of sources in each country so far, so adding more is the
+first thing to try.
 
 ## How to use it
 
@@ -314,20 +339,6 @@ To look into one decision:
 
 Whether a contract was competed, whether organizations share directors, whether money came back around, and whether a
 project delivered. The file holds nothing that could settle these, so Quittance refuses them.
-
-## Business model
-
-This is a plan. Quittance has no customers yet and no price has been tested.
-
-- **Free to run yourself.** The code, the checks and the reasons sealed for public files, for anyone who works from public records.
-- **Paid by the year: a hosted service** for audit offices and departments that give grants. It would load each new release, run the
-  audit again, keep their own reasons private, and hand over the trace behind every lead that was dropped.
-- **Paid once: setting up a new country or funder.** That is the work in the table above: loading, rules, checks and sources.
-
-The running cost is mostly the model's time. It is an open model on an ordinary computer, so no question carries a fee, and using a sealed
-reason took about a quarter of the time of working one out. The longer an office uses it, the more of its leads should already have a
-reason. That still has to be shown, and so does whether working auditors agree with the sealed reasons. A second country has been
-added without touching the shared memory.
 
 ## Whose decisions these are
 
