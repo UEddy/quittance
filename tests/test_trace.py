@@ -6,7 +6,7 @@ from conftest import FakeLibrary, FakeModel
 from test_quittance import grown
 
 from quittance import checks
-from quittance import investigate as reading
+from quittance import grew as reading
 from quittance.agents import Auditor, Sealer
 from quittance.investigate import Investigator
 from quittance.report import load, report, save

@@ -6,7 +6,7 @@ import os
 import psycopg
 import pytest
 
-from quittance import agents, investigate
+from quittance import agents, grew, moved
 from quittance.checks import digest
 from quittance.load import COLUMNS, load
 from quittance.memory import Found
@@ -104,8 +104,8 @@ class FakeModel:
         return {"name": "a stand-in"}
 
 
-SHAPES = {"searches": investigate.SEARCHES, "note": investigate.READ, "scope": investigate.SCOPE, "other": investigate.OTHER, "same": investigate.SAME,
-          "habit": investigate.HABIT, "explains": agents.EXPLAINS, "seal": agents.VERDICT}
+SHAPES = {"searches": grew.SEARCHES, "note": grew.READ, "scope": grew.SCOPE, "other": moved.OTHER, "same": moved.SAME,
+          "habit": moved.HABIT, "explains": agents.EXPLAINS, "seal": agents.VERDICT}
 
 
 class FakeLibrary:

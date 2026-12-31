@@ -26,7 +26,8 @@ import psycopg
 from . import checks
 from .agents import Auditor, Decision, Sealer
 from .country import here
-from .investigate import Investigator, could_be_longer
+from .grew import could_be_longer
+from .investigate import Investigator
 from .memory import Meko
 from .model import Model
 from .names import LaterNames

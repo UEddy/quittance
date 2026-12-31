@@ -6,7 +6,7 @@ import pytest
 from quittance import checks, notices
 from quittance.checks import Refused
 from quittance.country import CANADA, UNITED_STATES, here
-from quittance.investigate import says_who
+from quittance.grew import says_who
 from quittance.load import load
 from quittance.people import is_person
 from quittance.reasons import Quittance, fits
@@ -116,7 +116,8 @@ def test_what_will_be_done_cant_explain_what_was_done_long_before():
 
 def test_a_notice_with_no_number_and_no_length_explains_nothing():
     from types import SimpleNamespace as Some
-    from quittance.investigate import DONE, Investigator
+    from quittance.grew import DONE
+    from quittance.investigate import Investigator
     import contextlib
     def reads(recipients, months, kept=70):
         agent = Investigator.__new__(Investigator)
