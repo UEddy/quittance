@@ -54,9 +54,8 @@ case that uses it. Anyone can open the record behind a closed case. If a reason 
 be found and made again.
 
 **This is still a plan.** Quittance has no customers, and no price has been tested. It has never been tried on bank alerts, which would need
-their own rules and sources. Shared reasons explained 34 of 1,274 leads in Canada and 73 of 1,382 in the United States, about 3% and 5%, and
-an office would want far more than that before paying. The agents have one shelf of sources in each country so far, so adding more is the
-first thing to try.
+their own rules and sources. Shared reasons explained 34 of 1,274 leads in Canada and 73 of 1,382 in the United States, about 3% and 5%.
+Raising that share is the first job, and more sources are the first thing to try: the agents have one shelf of them in each country so far.
 
 ## How to use it
 
