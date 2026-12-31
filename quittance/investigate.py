@@ -140,11 +140,11 @@ class Investigator(Agent):
         plan = self.think(trace, "what to search for", self.role, describe(lead) + self.place.searching.format(n=len(self.notes)),
                           SEARCHES, 200)
         due = lead.facts["first_end"]
-        first = [f"{program}: existing agreements have been extended"]
+        first = [f"{program}: existing agreements have been extended", f"The budget proposes to provide more money for {program}"]
         if self.place.kept_going:       # its sources are about one time, so the year is worth asking for
             year = int(due[:4])
             first = [f"{re.sub(self.place.code, '', program)} extension with funds {y}" for y in (year - 1, year, year + 1)]
-        found = [p for p in self.look_up(trace, [*first, *plan["searches"]]) if p["note"] in self.notes and self.near(p["note"], due)]
+        found = [p for p in self.look_up(trace, [*first, *plan["searches"]]) if p["note"] in self.notes and self.near(p["note"], lead)]
         called = self.agencys_name(lead, found, trace) if self.place.kept_going else ""
 
         def names_it(text):
@@ -160,7 +160,8 @@ class Investigator(Agent):
             note = self.notes[p["note"]]
             try:
                 said = self.think(trace, "whether a note explains it", self.role, self.place.reading.format(
-                    date=note["date_received"][:10], text=p["text"], **lead.facts), READ, 400, note=p["note"])
+                    date=note["date_received"][:10], opens=note.get("opens") or f"A note written for the minister on {note['date_received'][:10]}",
+                    text=p["text"], **lead.facts), READ, 400, note=p["note"])
             except NoAnswer as error:
                 dropped = f" One note was passed over, because the model gave no usable answer. {error}"
                 continue
@@ -204,7 +205,7 @@ class Investigator(Agent):
                 max_yearly_times=YEARLY_TIMES if whole else None, max_value=None if whole else lead.facts["current_value"],
                 started_to=note["date_received"][:10],
                 ran_until=(dt.date.fromisoformat(note["date_received"][:10]) - LOOKS_BACK).isoformat(),
-                **self.place.spans(note["date_received"][:10], *reach), decided_on=dt.date.today().isoformat(),
+                **self.place.spans(note["date_received"][:10], *reach), **note.get("reach", {}), decided_on=dt.date.today().isoformat(),
                 id=checks.digest([program if whole else lead.subject, p["note"], said["quote"]])[:12]), lead, trace, said["reason"])
             if written:
                 return written, why
@@ -212,10 +213,14 @@ class Investigator(Agent):
         return None, (f"None of the {len(passages)} closest notes on this program says it extended its agreements or was renewed."
                       if len(passages) > 1 else "The one note on this program doesn't say it extended its agreements or was renewed.") + dropped
 
-    def near(self, note: str, due: str) -> bool:
-        """Printed around the time the grant was due to end, in a country whose sources are about one time. Anywhere else, any time."""
-        around = self.place.spans(self.notes[note]["date_received"][:10])
-        return not around or around["due_from"] <= due <= around["due_to"]
+    def near(self, key: str, lead) -> bool:
+        """Whether a source is about the right time: a notice printed when the grant was due to end, or a budget from before the money
+        was added. A note to a minister can be from any time."""
+        note, facts = self.notes[key], lead.facts
+        if reach := note.get("reach"):
+            return reach["amended_from"] <= facts["last_amended"] <= reach["amended_to"]
+        around = self.place.spans(note["date_received"][:10])
+        return not around or around["due_from"] <= facts["first_end"] <= around["due_to"]
 
     def agencys_name(self, lead, found, trace) -> str:
         """What the agency calls the program in its own notices, if one of the titles the search returned says so."""

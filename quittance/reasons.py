@@ -48,6 +48,8 @@ class Quittance:
     due_from: str | None = None         # only agreements first due to end in this span, where a source is about one group of them
     due_to: str | None = None
     max_extra_days: int | None = None   # and kept going no longer than this
+    amended_from: str | None = None     # only agreements last amended in this span, where a budget gave the money for it
+    amended_to: str | None = None
     sealed_by: str | None = None        # the agent that checked it. Never the one that wrote it
     decided_on: str = field(default_factory=lambda: dt.date.today().isoformat())
     id: str = field(default_factory=lambda: uuid.uuid4().hex[:12])
@@ -148,7 +150,11 @@ def fits(c: Quittance, lead: Lead, db) -> tuple[bool, str]:
 
 
 def _out_of_reach(c: Quittance, lead: Lead) -> str:
-    """Where a source is about grants that were due to end around one time, why this lead isn't one of them."""
+    """Where a source is about one time, why this lead isn't from it."""
+    if c.amended_from:
+        amended = str(lead.facts.get("last_amended"))
+        if not c.amended_from <= amended <= c.amended_to:
+            return f"The money was given on {c.amended_from}, and this one was last amended on {amended}."
     if not c.due_from:
         return ""
     due, end = lead.facts["first_end"], lead.facts["last_end"]

@@ -75,12 +75,16 @@ COUNCILS = ("nserc-crsng", "sshrc-crsh", "cihr-irsc")
 CANADA = Country(
     key="canada", name="Canada", grants="Canadian government grants", schema="schema.sql", loader="load", library="library",
     checks=("grew_by_amendment", "went_quiet"),
-    searching=("\n\nYou can search {n:,} notes that departments wrote to brief their ministers. The notes talk about programs and "
-               "almost never name a recipient. Write two or three short searches, about the program only, that would find whether it "
-               "was renewed, extended or given more money. First write the program's own name in full, with any initials in it "
+    # A budget explains the agreements amended after it, so a program's agreements from different years can have different reasons.
+    group=lambda f: (f.get("program"), (f.get("last_amended") or "")[:4]), busy=1,
+    how_chosen=("Of the leads that an extension or a new name could explain, the {largest} largest from each check, and the largest in "
+                "every program for every year in which its agreements were last amended. Leads about a grant to one named person were left out."),
+    searching=("\n\nYou can search {n:,} passages: notes that departments wrote to brief their ministers, and what every federal budget "
+               "since 2016 gives money to. They talk about programs and almost never name a recipient. Write two or three short searches, about the "
+               "program only, that would find whether it was renewed, extended or given more money. First write the program's own name in full, with any initials in it "
                "spelled out, and leave out the project's title."),
     reading=("The money goes out under the program '{program}' at {department}. One of its agreements started on {starts_on} and "
-             "was amended until it was worth far more.\n\nA note written for the minister on {date}:\n\n{text}\n\n"
+             "was amended until it was worth far more.\n\n{opens}:\n\n{text}\n\n"
              "Does this note say that this program, by name or as a stream of it, extended agreements it already had, or was itself "
              "renewed, extended or given more money for more years? That is enough to explain why its agreements grow by amendment. "
              "The note won't name the recipient, and it doesn't need to. It has to be the same program: a different program that "

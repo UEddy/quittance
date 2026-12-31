@@ -64,7 +64,8 @@ def test_a_decision_can_be_followed_back_through_every_agent(audited):
     assert [s["kind"] for s in second["steps"]] == ["query", "keep", "search", "test", "withdrawn", "think"]
     q = data["quittances"][small["quittance"]]
     assert (q["decided_by"], q["sealed_by"]) == ("investigator", "sealer")
-    assert [s["kind"] for s in q["trace"]["steps"]] == ["search", "think", "look_up", "look_up", "think", "check", "think", "test", "keep", "write"]
+    assert [s["kind"] for s in q["trace"]["steps"]] == [
+        "search", "think", "look_up", "look_up", "look_up", "think", "check", "think", "test", "keep", "write"]
     assert [s["kind"] for s in q["seal"]["steps"]] == ["look_up", "think", "write", "seal"]
     assert q["seal"]["memory"] == second["steps"][2]["found"][0]["memory"] and q["seal"]["written_in"] == q["trace"]["case"]
     assert q["trace"]["handed_over_in"] == lead_of(data, "Big Co")["traces"][0]["case"]
