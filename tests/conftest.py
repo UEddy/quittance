@@ -64,8 +64,8 @@ class FakeMeko:
                 "metadata": json.loads(json.dumps(kept or {}))}
         self.said.setdefault(case, {})[(kept or {}).get("kind", asked), (kept or {}).get("again")] = turn
 
-    def cases(self, run):
-        return [{**c, "message_count": len(self.said.get(c["id"], {}))} for c in self.opened.values() if c["run_id"] == run]
+    def cases(self, run=""):
+        return [{**c, "message_count": len(self.said.get(c["id"], {}))} for c in self.opened.values() if c["run_id"] == run or not run]
 
     def turns(self, case, agent):
         return list(self.said[case].values())

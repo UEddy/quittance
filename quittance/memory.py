@@ -73,12 +73,12 @@ class Meko:
         reply = self.call("artifact_get", conversation_id=case, agent_id=agent, content_hash=content_hash)
         return json.loads(base64.b64decode(reply["content_base64"]))
 
-    def cases(self, run: str) -> list[dict]:
-        """Every case of one run, without its turns."""
+    def cases(self, run: str = "") -> list[dict]:
+        """Every case of one run, or of every run in this datapack, without its turns."""
         found, offset = {}, 0
         while True:
             reply = self.call("conversation_list", limit=200, offset=offset)
-            found |= {c["id"]: c for c in reply["conversations"] if c["run_id"] == run}
+            found |= {c["id"]: c for c in reply["conversations"] if not run or c["run_id"] == run}
             if not reply["has_more"]:
                 return list(found.values())
             offset += 200

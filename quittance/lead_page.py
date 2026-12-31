@@ -110,10 +110,21 @@ def part(trace: dict, lead: dict, names: dict) -> str:
     """One agent's turn. A reason written while reading another lead says which one."""
     other = trace.get("lead") if trace["agent"] in ("investigator", "sealer") and trace["lead"] != lead["lead"] else None
     about = f', on <a href="{other}.html">another lead, {set_name(names[other])}</a>' if other else ""
+    again = ", in a second look" if trace in lead.get("later", []) else ""
     steps = steps_of(trace, dated)
-    return (f'<div class="turn"><h3>{AGENT[trace["agent"]]}{about}</h3><p>{escape(steps[-1])}</p>'
+    return (f'<div class="turn"><h3>{AGENT[trace["agent"]]}{about}{again}</h3><p>{escape(steps[-1])}</p>'
             f'<details><summary>{many(len(steps), "step")}</summary><ol>'
             + "".join(f"<li>{escape(s)}</li>" for s in steps) + "</ol></details></div>")
+
+
+def turns(traces: list[dict], q: dict | None, refused: dict) -> list[dict]:
+    """Who worked on a lead in one run, in order: the reason is written and sealed, or refused, before the second auditor decides."""
+    before = [t for t in traces if t["agent"] != "auditor-2"]
+    if q:
+        before += ([] if any(t["quittance"] == q["id"] for t in before) else [q["trace"]]) + [q["seal"]]
+    else:
+        before += [refused[t["quittance"]]["seal"] for t in before[-1:] if t["quittance"] in refused]
+    return before + [t for t in traces if t["agent"] == "auditor-2"]
 
 
 def lead_page(lead: dict, quittances: dict, refused: dict, rows: list[dict], names: dict) -> str:
@@ -127,12 +138,9 @@ def lead_page(lead: dict, quittances: dict, refused: dict, rows: list[dict], nam
     verdict = "Still open" if not whole else ("The program was extended, so the lead was left alone" if q.get("program") else
                                               "This grant was extended, so the lead was left alone" if q["reason"] == "explained_once" else
                                               "The name changed and the money carried on, so the lead was left alone")
-    chain = [t for t in lead["traces"] if t["agent"] != "auditor-2"]
-    if whole:
-        chain += ([] if any(t["quittance"] == q["id"] for t in chain) else [q["trace"]]) + [q["seal"]]
-    elif chain and chain[-1]["quittance"] in refused:
-        chain.append(refused[chain[-1]["quittance"]]["seal"])
-    chain += [t for t in lead["traces"] if t["agent"] == "auditor-2"]
+    chain = turns(lead["traces"], None if lead.get("later") else q, refused)
+    if lead.get("later"):
+        chain += turns(lead["later"], q, refused)
     if whole:
         reason = f"""<section class="reason"><h2>The reason</h2>
 <blockquote>{escape(q['because'])}</blockquote>

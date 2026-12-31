@@ -78,6 +78,15 @@ def figures(by: dict, quittances: dict, db) -> dict:
             "began": min(c["turn"]["created_at"] for c in first), "ended": max(c["turn"]["created_at"] for c in second)}
 
 
+def sealed_before(memory, run: str) -> dict:
+    """The reasons other runs in the same datapack sealed. A later run finds them in shared memory, so its decisions can rest on them."""
+    others = [c for c in memory.cases() if c["run_id"] not in ("", run) and c["message_count"]]
+    sealed = {c["metadata"]["key"] for c in others if c["agent_id"] == "sealer"
+              and memory.turns(c["id"], "sealer")[-1]["metadata"].get("sealed")}
+    written = quittances_in(memory.turns(c["id"], "investigator")[-1]["output"] for c in others if c["agent_id"] == "investigator")
+    return {i: q.sealed("sealer") for i, q in written.items() if i in sealed}
+
+
 AGENTS = ("auditor-1", "investigator", "sealer", "auditor-2")
 
 
@@ -90,13 +99,14 @@ def report(memory, run: str, db) -> dict:
         if c["turn"]["metadata"]["quittance"]:
             wrote.setdefault(c["turn"]["metadata"]["quittance"], c)
     quittances = {i: q.sealed("sealer") for i, q in written.items() if i in judged and judged[i]["turn"]["metadata"]["sealed"]}
+    known = sealed_before(memory, run) | quittances
     alone = {c["packet"]["lead"]: c for c in by["auditor-1"]}
     looked = {c["turn"]["metadata"]["lead"]: c for c in by["investigator"]}
     unchanged = records_unchanged([c["packet"] for c in by["auditor-2"]], db)
     leads, replays = [], []
     for c in by["auditor-2"]:
         packet, meta = c["packet"], c["turn"]["metadata"]
-        ok, said = replay(c["turn"], packet, quittances, db)
+        ok, said = replay(c["turn"], packet, known, db)
         replays.append((packet["lead"], ok, said))
         read = [looked[packet["lead"]]] if packet["lead"] in looked else []
         leads.append({"lead": packet["lead"], "check": packet["check"], "subject": packet["subject"], "facts": packet["facts"],
@@ -113,7 +123,7 @@ def report(memory, run: str, db) -> dict:
     def told(i, q):
         return {**{k: v for k, v in asdict(q).items() if v is not None}, "trace": trace_of(wrote[i]), "seal": trace_of(judged[i])}
     met = set().union(*(compared_with(c["turn"]["metadata"]["steps"]) for c in by["investigator"]))
-    return without_people({"run": run, "diary": diary(memory, run), "figures": {**figures(by, quittances, db),
+    return without_people({"run": run, "diary": diary(memory, run), "figures": {**figures(by, known, db),
                                     "replayed": len(replays), "replayed_the_same": sum(ok for _, ok, _ in replays),
                                     "replayed_differently": [(lead, said) for lead, ok, said in replays if not ok],
                                     "records_unchanged": sum(unchanged.values())},
