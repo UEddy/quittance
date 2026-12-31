@@ -291,3 +291,11 @@ def test_broken_records_are_ignored():
 def test_a_quittance_needs_a_source():
     with pytest.raises(ValueError):
         Quittance("went_quiet", "explained_once", "Trust me.", "someone", (), subject="s")
+
+
+def test_the_same_file_gives_the_same_leads_on_any_later_day(db, fill):
+    """Agreements that start in the future are in the file. A check that counted from today would move as those days pass."""
+    fill(row("R1", "Old Co", "9000000", "2019-01-01"), row("R2", "New Co", "9000000", "2026-06-01"), row("R3", "Next Co", "9000000", "2027-06-01"))
+    db.execute("update grants.loads set loaded_at = '2026-12-25'")
+    leads = checks.run(db, "went_quiet", total=1, years=1)
+    assert [x.facts["recipient"] for x in leads] == ["Old Co"] and leads[0].params["as_of"] == "2026-06-01"

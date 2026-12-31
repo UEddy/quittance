@@ -113,9 +113,9 @@ def run(db, name: str, **overrides) -> list[Lead]:
                           f"{'; '.join(narrowed)}.")
     overrides.pop("accept_narrowed", None)
     params = {**check.params, **here().params.get(name, {}), **overrides}
-    if "as_of" in params and params["as_of"] is None:
+    if "as_of" in params and params["as_of"] is None:       # counted from the day the file was loaded, so the same rows always give the same leads
         params["as_of"] = db.execute(
-            "select max(starts_on) from grants.rows where starts_on <= current_date").fetchone()[0]
+            "select max(starts_on) from grants.rows where starts_on <= (select max(loaded_at)::date from grants.loads)").fetchone()[0]
     params = {k: _plain(v) for k, v in params.items()}
     began = time.perf_counter()
     cursor = db.execute(check.sql, params)
