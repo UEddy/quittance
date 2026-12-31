@@ -5,6 +5,7 @@
 import argparse
 import os
 import shutil
+from functools import reduce
 from html import escape
 from pathlib import Path
 
@@ -13,9 +14,10 @@ import psycopg
 from .abroad import front
 from .checks import REFUSED
 from .country import here
+from .later import add, beside
 from .lead_page import covers, lead_page, proof
 from .people import is_person, withheld
-from .page import OPEN, ROWS, money, page
+from .page import OPEN, ROWS, day, money, page
 from .report import load
 from .story import FOLLOWED, HABITS, follow_page, report_page
 from .tally import mark, scale, small, tally
@@ -58,6 +60,25 @@ def wall(data: dict, leads: list[dict]) -> str:
 </section>"""
 
 
+def second_look(data: dict, leads: list[dict]) -> str:
+    """What was found out later about the leads the first audit left open. The first audit's own figures stay as they were."""
+    if not data.get("looks"):
+        return ""
+    since = [r for r in leads if r.get("raised_first") and not r["raised_shared"]]
+    alone = sum(not r["read_later"] for r in since)
+    read, sealed, refused = (sum(look[k] for look in data["looks"]) for k in ("read", "sealed", "refused"))
+    day_of = day(min(look["figures"]["began"] for look in data["looks"]))
+    big, rest = (since[:NAMED], since[NAMED:]) if len(since) > NAMED + 6 else (since, [])
+    more = field(rest, 21, "desk", True) + field(rest, 10, "phone", True) if rest else ""
+    return f"""<section class="table-cloth wall later" id="later">
+<div class="count"><h2>A second look explained {len(since)} more</h2></div>
+<div class="key"><p>On {day_of} the same agents took up the {sum(r["raised_first"] for r in leads if "raised_first" in r):,} leads the first audit had left open. They
+found them in Meko, with every reason sealed so far, and read {read} that nobody had read before. The sealer passed {sealed} new reasons and refused
+{refused or "none"}. {f"{many(alone, 'lead')} {'was' if alone == 1 else 'were'} explained without being read at all. " if alone else ""}{sum(r["raised_shared"] for r in leads):,} are still open.</p></div>
+<div class="sides one"><section>{named(big, True)}{more}</section></div>
+</section>"""
+
+
 def whole_list(leads: list[dict]) -> str:
     one, under = len(here().checks) == 1, "program" if here().folder else "department"     # one agency is the same department on every line
     listing = "".join(
@@ -74,8 +95,9 @@ def whole_list(leads: list[dict]) -> str:
 <button type="button" id="more" hidden>Show more leads</button></section>"""
 
 
-def index(data: dict) -> str:
-    leads = sorted(data["leads"], key=lambda r: -r["facts"]["current_value"])
+def index(data: dict, now: dict) -> str:
+    """`data` is the first audit, and `now` the same leads with what a second look has done since."""
+    leads, today = (sorted(d["leads"], key=lambda r: -r["facts"]["current_value"]) for d in (data, now))
     unseen = sum(not r["raised_shared"] and not r["investigated"] for r in leads)
     read, sealed = sum(r["investigated"] for r in leads), len(data["quittances"])
     result = "".join(
@@ -99,6 +121,7 @@ ordinary, another seals the reason in Meko, and every auditor after that can use
 </div>
 </section>
 {wall(data, leads)}
+{second_look(now, today)}
 <div class="sheet">
 <section><h2>{unseen} leads explained by reasons written about other leads</h2>
 <p>The investigator read {read} leads and wrote {sealed + len(data["refused"])} reasons. The sealer refused {len(data["refused"]) or "none"} of them.
@@ -111,7 +134,7 @@ and the Exchequer the other. When the halves were brought together and the notch
 a palm is $1 billion, a thumb $100 million, a little finger $10 million and a barleycorn $1 million.</p></section>
 {WHO}
 {USE}
-{whole_list(leads)}
+{whole_list(today)}
 <section class="wide" id="limits"><h2>What these records can’t answer</h2>
 <p>Ask Quittance one of these and it says no, because the file holds nothing that could settle it.</p><dl class="refused">{refused}</dl>
 <p>Some grants are published under the name of the researcher who holds them. Those names are left out here: a lead is about the agreement,
@@ -192,6 +215,7 @@ def lost() -> str:
 
 
 def build(data: dict, results: Path, db, out: Path):
+    now = reduce(add, (load(p) for p in beside(results)), data)
     out.mkdir(parents=True, exist_ok=True)
     (out / "lead").mkdir(exist_ok=True)
     for old in (out / "lead").glob("*.html"):
@@ -212,17 +236,18 @@ def build(data: dict, results: Path, db, out: Path):
     if here().folder:
         (out / "index.html").write_text(front(data, wall(data, by_value), whole_list(by_value)))
     else:
-        (out / "index.html").write_text(index(data))
+        (out / "index.html").write_text(index(data, now))
         (out / "follow.html").write_text(follow_page(data, rows))
         (out / "404.html").write_text(lost())
-    (out / "reasons.html").write_text(reasons_page(data))
-    (out / "report.html").write_text(report_page(data, results.stem))
-    for made in (results, results.with_suffix(".traces.jsonl"), results.with_suffix(".drill.json"), results.with_suffix(".repeat.json")):
+    (out / "reasons.html").write_text(reasons_page(now))
+    (out / "report.html").write_text(report_page(data, results.stem, now))
+    kept = [x for p in (results, *beside(results)) for x in (p, p.with_suffix(".traces.jsonl"))]
+    for made in (*kept, results.with_suffix(".drill.json"), results.with_suffix(".repeat.json")):
         if made.exists():
             shutil.copy(made, out / made.name)
     called = {r["lead"]: r["facts"]["recipient"] for r in data["leads"]}
-    for lead in data["leads"]:
-        (out / "lead" / f"{lead['lead']}.html").write_text(lead_page(lead, data["quittances"], data["refused"], [rows[i] for i in lead["row_ids"]], called))
+    for lead in now["leads"]:
+        (out / "lead" / f"{lead['lead']}.html").write_text(lead_page(lead, now["quittances"], now["refused"], [rows[i] for i in lead["row_ids"]], called))
 
 
 def main():

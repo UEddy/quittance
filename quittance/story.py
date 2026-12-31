@@ -71,7 +71,20 @@ on {many(failed, "other lead")}.</p></section>
 <p><a href="report.html">Read the report on all {len(data["leads"]):,} leads</a></p></section></div>""", kind="follow")
 
 
-def report_page(data: dict, name: str) -> str:
+def since(now: dict | None, name: str) -> str:
+    """The later runs on what this one left open, each with its own figures."""
+    out = ""
+    for look in (now or {}).get("looks", []):
+        fig, how = look["figures"], next((d["how_chosen"] for d in look["diary"] if d.get("how_chosen")), "")
+        out += f"""<section class="wide"><h2>A second look, {day(fig["began"])}</h2>
+<p>The agents took up the {look["leads"]:,} leads left open. What they were and which had been read came out of Meko, and so did every reason sealed
+before. {how} That made {look["read"]} to read.</p>
+<p>They explained {look["explained"]}. The sealer passed {many(look["sealed"], "new reason")} and refused {look["refused"] or "none"}. Working out one lead took
+{fig["per_investigation"]["seconds"]} seconds, on average. All {fig["replayed_the_same"]:,} decisions came out the same when replayed.</p></section>"""
+    return out
+
+
+def report_page(data: dict, name: str, now: dict | None = None) -> str:
     leads, fig = data["leads"], data["figures"]
     still, shut = [r for r in leads if r["raised_shared"]], [r for r in leads if not r["raised_shared"]]
     places = {int(k): v for k, v in fig["place_of_used_reason"].items()}
@@ -144,6 +157,7 @@ the source. {judged}</p>
 <p>Each of the second auditor’s {fig["replayed"]:,} decisions was made again by following its recorded steps, with every test repeated on the
 records. {fig["replayed_the_same"]:,} came out the same.</p>
 {repeated}{drilled}</section>
+{since(now, name)}
 <section class="wide"><h2>What this report rests on</h2>
 <p>The investigator read {sum(r["investigated"] for r in leads)} leads, chosen by rule: {how[:1].lower() + how[1:]} It thinks with Gemma 4 12B, a language model running on the same
 computer. No real auditor made or checked these decisions, and no organization named here was contacted.</p>
