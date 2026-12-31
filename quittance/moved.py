@@ -1,7 +1,7 @@
 """A name that stopped appearing. Is the same organization still funded under another one?
 
-The model suggests other names it may have, code finds the closest names in later records, and the model says whether one of them is the
-same organization. If the department wrote many names the same old way, one reason covers them all.
+The model suggests other names it may have, or a public register gives them. Code finds the closest names in later records, and the model
+says whether one of them is the same organization. If the department wrote many names the same old way, one reason covers them all.
 """
 import datetime as dt
 
@@ -27,18 +27,32 @@ ONE_HABIT = ("Is this one habit in how the department wrote names, so that each 
              "and how it writes them now.")
 
 
+ONE_NUMBER = ("\n\nThe government gives every registered charity one number for life. Its lists show these names under one number:\n{lines}\n\n"
+              "Are both names above names of that one charity? A name can be cut short or written in another language. Say no if the later "
+              "name is another charity, a branch or a member. First say how the two names relate. Then answer.")
+
+
 class WhereItWent:
     def where_it_went(self, lead, trace):
-        f = lead.facts
-        others = self.think(trace, "other names it may have", self.role, describe(lead) + self.place.naming, OTHER, 200)["other_names"]
+        f, charity = lead.facts, None
+        if self.place.suits:        # a register: it says what the organization is called now, so nobody has to guess
+            charity = self.in_the_register(lead, trace)
+            if not charity:
+                return None, "The list of charities gives it no other name."
+            others = self.place.sources.other_names(charity, f["recipient"])
+        else:
+            others = self.think(trace, "other names it may have", self.role, describe(lead) + self.place.naming, OTHER, 200)["other_names"]
         with trace.step("names", "postgres", asked=[f["recipient"], *others]) as did:
             found = {}
-            for name in [f["recipient"], *others]:
+            for name in others if charity else [f["recipient"], *others]:
                 for c in self.later.like(name, f["department"], str(f["last_start"]), COMPARED):
                     if c["score"] > found.get(c["recipient_key"], c)["score"] or c["recipient_key"] not in found:
                         found[c["recipient_key"]] = c
+            if charity:     # nothing but the charity itself, whatever else sounds like it
+                found = {k: c for k, c in found.items() if self.place.sources.suits(charity, c)}
             closest = sorted(found.values(), key=lambda c: -c["score"])[:COMPARED]
             did["found"] = [{"recipient": c["recipient"], "score": c["score"]} for c in closest]
+        rule = ONE_NUMBER.format(lines="\n".join(self.place.sources.lines(charity))) if charity else f"\n\n{SAME_OR_NOT}"
         for c in closest:
             said = self.think(
                 trace, "whether a later name is the same organization", self.role,
@@ -46,14 +60,22 @@ class WhereItWent:
                 f"STOPPED: {f['recipient']}\nFunded by {f['department']}, program: {f.get('program') or 'not given'}. "
                 f"Last agreement {f['last_start']}.\n\nLATER: {c['recipient']}\n"
                 f"Funded by {', '.join(filter(None, c['departments']))}, program: "
-                f"{', '.join(p[:60] for p in c['programs'] if p) or 'not given'}. {c['first_start']} to {c['last_start']}.\n\n"
-                f"{SAME_OR_NOT}", SAME, 260, name=c["recipient"])
+                f"{', '.join(p[:60] for p in c['programs'] if p) or 'not given'}. {c['first_start']} to {c['last_start']}."
+                f"{rule}", SAME, 260, name=c["recipient"])
             if said["same_organization"]:
-                return self.renamed(lead, c, said, trace)
+                return self.renamed(lead, c, said, trace, charity)
         return None, ("None of the closest later names is the same organization." if closest else
                       "No later record carries a name like it.")
 
-    def renamed(self, lead, new, said, trace):
+    def in_the_register(self, lead, trace) -> dict | None:
+        """The one charity in the library that this lead is about. A name that several have had can't say which."""
+        with trace.step("register", "knowledgebase_search", asked=lead.facts["recipient"]) as did:
+            hits = self.library.passages(self.desk, self.name, lead.facts["recipient"], self.place.look_through)
+            mine = {h["note"]: self.notes[h["note"]] for h in hits if h["note"] in self.notes and self.place.suits(self.notes[h["note"]], lead.facts)}
+            did["found"] = [name for charity in mine.values() for name, _ in charity["names"]]
+        return next(iter(mine.values())) if len(mine) == 1 else None
+
+    def renamed(self, lead, new, said, trace, charity=None):
         f = lead.facts
         quittance = Quittance(
             check=lead.check, reason="continues_as", because=f"'{f['recipient']}' is now published as '{new['recipient']}'. {said['reason']}",
@@ -61,10 +83,11 @@ class WhereItWent:
             continues_as=new["recipient_key"], decided_on=dt.date.today().isoformat(),
             evidence=(f"Published as '{f['recipient']}' until {f['last_start']}, by {f['department']}",
                       f"Published as '{new['recipient']}' from {new['first_start']} to {new['last_start']}, by "
-                      f"{', '.join(filter(None, new['departments']))}"),
+                      f"{', '.join(filter(None, new['departments']))}",
+                      *([self.place.sources.proof(charity)] if charity else ())),
             id=checks.digest(["continues_as", lead.subject, new["recipient_key"]])[:12])
         # If the department wrote many names the same old way, one reason can cover them all.
-        for rule, meaning in NAME_RULES.items():
+        for rule, meaning in () if charity else NAME_RULES.items():
             with trace.step("names", "postgres", asked=meaning) as did:
                 did["found"] = pairs = renamed_pairs(self.db, lead, rule)[:8]
             if len(pairs) < 3 or pairs[0][0] != f["recipient"]:

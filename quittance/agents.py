@@ -178,6 +178,16 @@ class Sealer(Thinker):
         if quittance.reason == "department_renamed":
             return (f"Reason: {quittance.because}\nIt would cover {covers(quittance)}.\n\n{evidence}\n\n"
                     "In each line, are the two names one organization written two ways?")
+        if here().suits:        # the names rest on a register, so the sealer opens it too
+            name = lead.facts["recipient"]
+            with trace.step("look_up", "knowledgebase_search", asked=name) as did:
+                hits = self.library.passages(self.desk, self.name, name)
+                there = next((h for h in hits if h["note"].split("_")[0] in quittance.evidence[-1]), None)
+                did["found"] = [{"note": there["note"], "score": there["score"]}] if there else []
+            if not there:
+                raise NoAnswer("The sealer looked for the charity in the library and didn't find it.")
+            return (f"Reason: {quittance.because}\n\n{evidence}\n\nThe government's lists of charities give each charity one number for life. What they "
+                    f"say about this one:\n\n{there['text']}\n\nDo they show that the two published names are one organization?")
         return (f"Reason: {quittance.because}\n\n{evidence}\n\nWould a careful person treat these two names as one organization? "
                 "One organization can be funded by more than one department.")
 

@@ -119,6 +119,12 @@ CANADA_BUDGETS = replace(
              "quote and reason empty."),
     suits=lambda note, facts: import_module(".budgets", __package__).suits(note, facts))
 
+# And a register that knows what an organization is called now, for names that stopped.
+CANADA_REGISTER = replace(
+    CANADA, key="canada-register", library="register", checks=("went_quiet",), paper="register", shelf="the lists of charities",
+    how_chosen="Every open lead about an organization that the government's lists of charities show under more than one name.",
+    suits=lambda charity, facts: import_module(".register", __package__).suits(charity, facts))
+
 UNITED_STATES = Country(
     key="us", name="the United States", grants="United States government grants", schema="united_states.sql", loader="usaspending",
     library="notices",
@@ -157,7 +163,7 @@ UNITED_STATES = Country(
           "{current} in all, {times_larger:g} times as much."),
     two_rows="The last payment under the plan, and the last one after it was extended, for one grant from {where}.")
 
-COUNTRIES = {c.key: c for c in (CANADA, CANADA_BUDGETS, UNITED_STATES)}
+COUNTRIES = {c.key: c for c in (CANADA, CANADA_BUDGETS, CANADA_REGISTER, UNITED_STATES)}
 
 
 def here() -> Country:

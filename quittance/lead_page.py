@@ -85,7 +85,7 @@ def proof(evidence: list[str]) -> str:
         when = [f"Until {day(a)}" if kind == "until" else day(a) if a == b else f"{day(a)} to {day(b)}" for _, kind, a, b, _ in spans]
         return ("<table><thead><tr><th>Name as published</th><th>Agreements started</th></tr></thead><tbody>"
                 + "".join(f"<tr><td>{escape(' '.join(s[0].split()))}<small>{escape(s[4])}</small></td><td>{w}</td></tr>" for s, w in zip(spans, when))
-                + "</tbody></table>")
+                + "</tbody></table>" + "".join(f"<p>{source(e)}</p>" for e in evidence if not SPAN.fullmatch(e)))
     return "".join(f"<p>{source(e)}</p>" for e in evidence)
 
 

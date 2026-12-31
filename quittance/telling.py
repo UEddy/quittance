@@ -101,6 +101,9 @@ def steps_of(trace: dict, dated=lambda s: s) -> list[str]:
             out.append("Checked that the reason hadn’t been withdrawn." if not s["found"] else "Found that the reason had been withdrawn.")
         elif kind == "think":
             out.append(dated(thought(s)))
+        elif kind == "register":
+            out.append("Looked it up in the list of charities, which gives it these names under one number: " + "; ".join(f"“{n}”" for n in s["found"]) + "."
+                       if s["found"] else "Looked it up in the list of charities, and found no other name for it.")
         elif kind == "names" and isinstance(s["asked"], list):
             n = len(s["found"])
             out.append(f"Searched every later record for names like these and took the {many(n, 'closest one') if n != 1 else 'closest one'}." if n else
@@ -145,6 +148,7 @@ def raw(trace: dict) -> str:
                 "think": lambda: (f"Ask {s['about']}", "; ".join(f"{k.replace('_', ' ')}: {', '.join(v) if isinstance(v, list) else v}"
                                                                         for k, v in s["said"].items() if v != "")),
                 "look_up": lambda: (f"Search the library for “{s['asked']}”", many(len(s["found"]), "passage")),
+                "register": lambda: ("Look it up in the list of charities", many(len(s["found"]), "name")),
                 "names": lambda: ("Look for later names", many(len(s["found"]), "name")),
                 "count": lambda: ("Count the program’s extended grants", f"{s['found']:,}"),
                 "check": lambda: ("Look for the quote in the note", s["found"]),

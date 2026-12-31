@@ -74,7 +74,7 @@ def pays_for(sentence: str, tabled: str) -> dict:
 
 def suits(measure: dict, facts: dict) -> bool:
     """Could this measure be why an agreement grew? The program is named, and the time that was added is time the budget paid for."""
-    if not in_full(facts["program"], text(measure)):
+    if not facts.get("program") or not in_full(facts["program"], text(measure)):
         return False
     spans = [pays_for(s, measure["date_received"]) for s in sentences(measure["response_en"]) if GIVES.search(s)]
     return any(span and not too_late(span, facts) for span in spans)

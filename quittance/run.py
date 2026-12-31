@@ -10,7 +10,7 @@ it reads what is already decided under that name and carries on with the rest.
   python -m quittance.run dec-27-names --after dec-27
 
 takes up only what an earlier run left open. It finds those leads in Meko, with every reason that was sealed then, and reads the ones the
-investigator had no time for. With another shelf (QUITTANCE_COUNTRY=canada-budgets) it reads those the new sources could be about.
+investigator had no time for. With another shelf (QUITTANCE_COUNTRY=canada-budgets or canada-register) it reads those the new sources could be about.
 """
 import argparse
 import datetime as dt
@@ -76,7 +76,7 @@ def second_look(leads: list, read_before: set[str], db, sources: list) -> list:
     every name nobody looked for, and one lead of every program whose notes nobody read."""
     place, able = here(), explainable(leads, db)
     if place.suits:
-        return [x for x in able if x.facts.get("program") and any(place.suits(s, x.facts) for s in sources)]
+        return [x for x in able if any(place.suits(s, x.facts) for s in sources)]
     seen = {place.group(x.facts) for x in able if x.check == "grew_by_amendment" and x.id in read_before}
     picked = [x for x in able if x.check != "grew_by_amendment" and x.id not in read_before]
     for lead in able:
