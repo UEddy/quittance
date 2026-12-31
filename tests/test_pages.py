@@ -1,7 +1,9 @@
 import re
 from pathlib import Path
 
-from quittance.site import USE, WHO, lead_page, money, says
+from quittance.lead_page import lead_page, says
+from quittance.page import money
+from quittance.site import USE, WHO
 from quittance.tally import cuts, tally
 
 LEAD = {"lead": "abc", "check": "grew_by_amendment", "investigated": False, "raised_shared": True, "quittance": None,
