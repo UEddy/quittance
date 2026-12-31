@@ -166,20 +166,21 @@ Postgres holds what was published. Meko holds what the agents asked, decided and
 4. The result goes back into the case, as a step with its time, so the same test can be repeated from the trace.
 
 In the final run the agents tested a reason on the records 2,920 times and searched shared memory 2,650 times.
-The code is short: [`memory.py`](quittance/memory.py) is everything that talks to Meko, and
-[`agents.py`](quittance/agents.py) is where the two meet.
+The two meet in [`agents.py`](quittance/agents.py).
 
 ### Where each thing is kept in Meko
 
-| What happens | Where Meko keeps it |
-|---|---|
-| 7,686 Question Period notes are put on the shelf | documents in the knowledge base of a separate datapack |
-| An agent opens a case. The same run and lead always open the same one, so a stopped run can carry on | conversation, with its run and session |
-| It keeps the lead, its rows and its query. The investigator also keeps every question it put to the model, word for word | artifact |
-| It answers, and keeps every search, test and thought behind the answer with its time | a turn, with its plan, reasoning and steps |
-| The investigator writes a reason | memory of its own, marked as proposed |
-| The sealer seals it | memory promoted to the shared knowledge base |
-| Any agent looks for a reason that might fit | knowledge base search. Only sealed reasons count, and an agent can't seal its own |
+| What happens | Part of Meko | The call |
+|---|---|---|
+| The sources are put on the shelf, in a datapack of their own | Knowledge base documents | `knowledgebase_upload_file` |
+| An agent opens a case. The same run and lead always open the same one, so a stopped run can carry on | Conversation, with its run and session | `conversation_create` |
+| It keeps the lead, its rows and its query. The investigator also keeps every question it put to the model, word for word | Artifact | `artifact_put` |
+| It answers, and keeps its plan, its reasoning and every search, test and thought with its time | Decision trace, on the conversation's turn | `conversation_add_message` |
+| The investigator writes a reason, and only it can see it | Memory, marked as proposed | `memory_add` |
+| The sealer seals it, and every agent can find it | Memory promoted to shared knowledge | `memory_promote` |
+| Any agent looks for a reason that might fit | Knowledge base search. Only sealed reasons count | `knowledgebase_search` |
+
+Each call is a few lines in [`memory.py`](quittance/memory.py).
 
 ### What the language model does
 
