@@ -7,6 +7,7 @@
 After a whole run (python -m quittance.run NAME):
 
   quittance explain RESULTS LEAD                   tell how one lead was decided, from its traces
+  quittance cost RESULTS                           what a lead costs to work out, and what it costs with a sealed reason
   quittance replay RUN LEAD                        follow its recorded steps again and see whether they give the same answer
   quittance recall RUN QUITTANCE --because "..."   withdraw a reason, and redo only the decisions that rested on it
 
@@ -21,7 +22,7 @@ from pathlib import Path
 
 import psycopg
 
-from . import agents, checks
+from . import agents, checks, cost
 from .memory import Meko, NoSharedMemory
 from .model import Model
 from .report import load
@@ -64,6 +65,7 @@ def main(argv=None):
     explain = sub.add_parser("explain")
     explain.add_argument("results", type=Path)
     explain.add_argument("lead")
+    sub.add_parser("cost").add_argument("results", type=Path)
     again = sub.add_parser("replay")
     again.add_argument("run")
     again.add_argument("lead")
@@ -99,6 +101,9 @@ def main(argv=None):
                 if a.save:
                     a.save.mkdir(parents=True, exist_ok=True)
                     (a.save / f"{lead.id}.json").write_text(json.dumps(lead.packet(), indent=1))
+        return
+    if a.do == "cost":
+        print(cost.table(load(a.results)))
         return
     if a.do == "explain":
         data = load(a.results)

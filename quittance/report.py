@@ -8,7 +8,6 @@ whether the records behind it still say the same, and to find people whose names
 import argparse
 import json
 import os
-import statistics
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import asdict
@@ -16,6 +15,7 @@ from pathlib import Path
 
 import psycopg
 
+from . import cost
 from .memory import Meko
 from .people import compared_with, is_person, withhold, without_people
 from .reasons import fits
@@ -46,13 +46,6 @@ def trace_of(case: dict) -> dict:
                 k: v for k, v in turn["metadata"].items() if k in ("handed_over_in", "covered_by", "lead", "quittance", "memory", "steps", "written_in", "sealed")}}
 
 
-def thinking(cases: list) -> dict:
-    """What it cost to think: how many questions, how many words of input and output, and how long."""
-    asked = [s for c in cases for s in c["turn"]["metadata"]["steps"] if s["kind"] == "think" and "read" in s]  # one with no usable answer has no cost
-    return {"questions": len(asked), "tokens_read": sum(s["read"] for s in asked), "tokens_written": sum(s["wrote"] for s in asked),
-            "minutes": round(sum(s["model_ms"] for s in asked) / 60000, 1)}
-
-
 def figures(by: dict, quittances: dict, db) -> dict:
     """What the traces say about the run as a whole."""
     first, second = by["auditor-1"], by["auditor-2"]
@@ -71,16 +64,13 @@ def figures(by: dict, quittances: dict, db) -> dict:
     tests = [s for c in second for s in c["turn"]["metadata"]["steps"] if s["kind"] == "test"]
     close = [s for s in tests if s["held"] or not s["found"].startswith("It ")]
     judged = [s for c in second for s in c["turn"]["metadata"]["steps"] if s["kind"] == "think"]
-    alone = [c for c in by["investigator"] if not c["turn"]["metadata"].get("covered_by")]
-    each = thinking(alone)
+    turns = {agent: [c["turn"]["metadata"] for c in cases] for agent, cases in by.items()}
+    alone, again = cost.average(cost.worked_out(turns["investigator"])), cost.average(turns["auditor-2"], len(used))
     return {"turns": len(everyone), "steps": dict(steps), "place_of_used_reason": dict(sorted(places.items())),
             "fitting_reasons_the_search_missed": missed, "tests": len(tests), "tests_held": sum(s["held"] for s in tests),
             "tests_on_the_records": len(close),
-            "thinking": {agent: thinking(cases) for agent, cases in by.items() if agent != "auditor-1"},
-            "per_investigation": {"tokens": round((each["tokens_read"] + each["tokens_written"]) / max(len(alone), 1)),
-                                  "seconds": round(each["minutes"] * 60 / max(len(alone), 1))},
-            "per_reuse": {"tokens": round(sum(s["read"] + s["wrote"] for s in judged) / max(len(used), 1)),
-                          "seconds": round(sum(s["model_ms"] for s in judged) / 1000 / max(len(used), 1), 1)},
+            "thinking": {agent: cost.spent(done) for agent, done in turns.items() if agent != "auditor-1"},
+            "per_investigation": {**alone, "seconds": round(alone["seconds"])}, "per_reuse": again,
             "passed_the_records_and_judged_wrong": sum(not s["said"]["explains_this_lead"] for s in judged),
             "quotes_checked": sum(s["kind"] == "check" for c in by["investigator"] for s in c["turn"]["metadata"]["steps"]),
             "quotes_not_in_the_source": sum(s["kind"] == "check" and not s["held"] for c in by["investigator"]
