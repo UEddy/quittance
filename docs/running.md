@@ -36,7 +36,7 @@ To look into one decision:
 
 ## Tests
 
-pip install -e '.[test]'
+    pip install -e '.[test]'
     TEST_DATABASE_URL=postgresql://localhost/a_scratch_database pytest
 
 The tests drop and recreate a schema named `grants` in that database. Their rows are made up.
