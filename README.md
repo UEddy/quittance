@@ -25,6 +25,43 @@ Quittance keeps the explanation. One agent finds it in a published source, and a
 on any agent can use it, as long as it holds on the records of its own lead. What builds up is a shelf of reasons, each with its source,
 and a shorter list of leads that still need a person.
 
+## What it found
+
+| | Canada | United States |
+|---|---|---|
+| Records | 1,383,317, from 51 departments | 404,954, from one agency |
+| Sources on the shelf | 7,686 notes to ministers | Summaries of 2,504 public notices |
+| Leads raised by an auditor alone | 1,274 | 1,382 |
+| Leads explained with shared reasons | 34 | **73** |
+| of those, never opened by the investigator | 12 | **68** |
+| Reasons sealed, and refused | 10 and 3 | 5 and 1 |
+
+One of the five reasons shows how it went. In July 2013 the agency printed that [three sickle cell awards would end on August 31 and be
+extended](https://www.federalregister.gov/documents/2013/07/24/2013-17720/sickle-cell-disease-treatment-demonstration-program). The investigator read that while looking at a hospital in Oakland, and
+wrote the reason down. The second auditor then met the same question about grants in Newark and Colorado, and used it. The records hold
+exactly three grants in that program due to end that day, and all three were kept going for a year.
+
+Three of the 73 are only partly explained. [What it took to add a country](docs/countries.md) says which and why.
+
+### What sharing saves
+
+These are the figures for Canada.
+
+| | Each auditor alone | With shared reasons |
+|---|---|---|
+| Leads raised | 1,274 | 1,240 |
+| Leads explained | 0 | 34 |
+| of the 102 the investigator read | 0 | 22 |
+| of the 1,172 it never opened | 0 | **12** |
+| Model time to explain one lead | 81 seconds | 22 seconds |
+| Model tokens to explain one lead | 2,286 | 379 |
+
+Both costs are added up from the kept traces, and anyone can do it again:
+
+    quittance cost results/2026-12-27.json
+
+How the leads were chosen, and every check made on the result, is in [How it was measured](docs/measurements.md).
+
 ## Who it's for, and the business behind it
 
 - **Audit offices and internal auditors**, who have to show why a flagged payment was dropped, not only that it was.
@@ -83,112 +120,9 @@ it needs an empty Postgres database and [Meko](https://github.com/yugabyte/meko)
     sh sample/run.sh
 
 It raises 21 leads, writes and seals six reasons, then audits again with them. 10 leads are still open at the end. It took about
-half a minute here. To audit all 1,383,317 rows, see [Run all of it](#run-all-of-it).
+half a minute here. To audit all 1,383,317 rows, see [Run all of it](docs/running.md).
 
-## Why Canada came first
-
-Canada's file has what the idea needs:
-
-- **It publishes the changes.** An amendment is a row of its own beside the original, so growth and silence can both be seen. 343,171 of
-  the 1,383,317 rows are amendments.
-- **It is one file.** 51 departments and agencies report into it. It is free, needs no account and has an open licence.
-- **The explanations are public too.** Departments publish the notes that brief their ministers, and the investigator reads 7,686 of them.
-- **It is as untidy as real records are.** Names change, numbers are reused and some totals are partial. A reason has to survive that.
-
-## The second country
-
-The United States came next, with every grant of one agency: the Health Resources and Services Administration, which pays for clinics,
-nurse training and HIV care. [USAspending](https://www.usaspending.gov) has its records from October 2007, and the investigator reads the
-agency's own summaries of its notices in the [Federal Register](https://www.federalregister.gov). It doesn't read the full notices, which
-can list the grants they cover.
-
-| | Canada | United States |
-|---|---|---|
-| Records | 1,383,317, from 51 departments | 404,954, from one agency |
-| Sources on the shelf | 7,686 notes to ministers | Summaries of 2,504 public notices |
-| Leads raised by an auditor alone | 1,274 | 1,382 |
-| Leads explained with shared reasons | 34 | **73** |
-| of those, never opened by the investigator | 12 | **68** |
-| Reasons sealed, and refused | 10 and 3 | 5 and 1 |
-
-One of the five reasons shows how it went. In July 2013 the agency printed that [three sickle cell awards would end on August 31 and be
-extended](https://www.federalregister.gov/documents/2013/07/24/2013-17720/sickle-cell-disease-treatment-demonstration-program). The investigator read that while looking at a hospital in Oakland, and
-wrote the reason down. The second auditor then met the same question about grants in Newark and Colorado, and used it. The records hold
-exactly three grants in that program due to end that day, and all three were kept going for a year.
-
-We compared all five reasons and the 73 leads they explained with the summaries and the records. Three of the 73 are only partly explained: these
-clinics' grants were first due to end in June 2016, and the notice covers the money they were given in 2017, not their first extension.
-
-What it took is in [`country.py`](quittance/country.py) and the four files it names:
-
-| Part | What the United States needed |
-|---|---|
-| Getting the file | [`usaspending.py`](quittance/usaspending.py) reads the department's yearly files and keeps one agency's grants as published |
-| Reading the records | [`united_states.sql`](sql/united_states.sql). Each row holds only the money it added, so an award's total is worked out day by day. The end date tells an extension of a year or two from a new round of three to five |
-| The check | [The same question](sql/checks/us/grew_by_amendment.sql) in its own form: which grants were kept going past the day they were due to end, and given at least a fifth more and $250,000 more? |
-| The sources | [`notices.py`](quittance/notices.py) reads the agency's own summaries through the Federal Register's data service |
-| The wording | The instructions, what a source may cover, and where a record can be looked up |
-
-The shared memory needed nothing. [`memory.py`](quittance/memory.py), the model, the traces and the replay are the same files, and so
-are the steps from a proposed reason to a sealed one. Two things were added to the investigator for sources like these: it learns
-the agency's own name for a program from the titles it finds, and it reads how many grants a notice covers and for how long. The records
-then have to agree. A notice about 19 clinics can't speak for a program that kept 200 going, and one whose summary gives neither a number nor a length
-of time explains nothing.
-
-Only one of the two checks runs there. An organization that disappears from one agency's list may have moved to another's, so Quittance
-refuses to say who went quiet.
-
-### Adding a third
-
-Any country will do if it publishes its grants with their changes. It needs its own version of the five parts above, and its own
-database and datapack: a sealed reason names a program, a department or an organization there and means nothing elsewhere.
-Two more whose documentation we have read, but whose files we haven't loaded:
-
-| Country | What it publishes | How well it fits |
-|---|---|---|
-| Australia | GrantConnect records [each variation as a new entry](https://www.anao.gov.au/work/information/australian-government-grants-reporting) linked to the first award | Both checks should apply. Some awards start at a nominal $1.10, a false alarm that one sealed reason might settle |
-| United Kingdom | Grants shared in the [360Giving standard](https://standard.threesixtygiving.org/en/latest/technical/reference/) have a recipient, an amount and dates, but no field for earlier versions | Only the check for organizations that went quiet, unless each release is kept and compared with the last |
-
-## What shared memory changed
-
-These are the figures for Canada.
-
-| | Each auditor alone | With shared reasons |
-|---|---|---|
-| Leads raised | 1,274 | 1,240 |
-| Leads explained | 0 | 34 |
-| of the 102 the investigator read | 0 | 22 |
-| of the 1,172 it never opened | 0 | **12** |
-| Model time to explain one lead | 81 seconds | 22 seconds |
-| Model tokens to explain one lead | 2,286 | 379 |
-
-The investigator's 102 leads were chosen by a rule fixed before the run: of the leads that an extension or a new name could explain,
-the 40 largest from each check and the largest in every program that had three or more. The first cost is the average for one
-investigation, whether or not it found a reason. The second is for a lead explained by a reason that was already sealed.
-
-This measures leads that a published source explains. It doesn't show that the rest are problems.
-
-## What the language model does
-
-[Gemma 4 12B](https://huggingface.co/google/gemma-4-12B-it-qat-q4_0-gguf) runs on the same machine, through llama.cpp. There is no
-key and no account, and nothing leaves the computer. The agents can't work without it:
-
-| Agent | What it asks the model | What the model never decides |
-|---|---|---|
-| Investigator | What should I search for? Does this note say the program was extended? What else might this organization be called? Is this later name the same one? Did the department write other names this way? | Whether the quote is real, whether the note names the program, whether the new name is in the records |
-| Sealer | How could this reason be wrong? | Whether the source holds the sentence. It opens the source itself |
-| Second auditor | Does a reason written about another lead make sense for mine? | Whether the reason still holds on the records |
-
-Run with `--without-model`, the same audit raises 1,274 leads and explains none. The checks still work. Nothing reads the notes,
-nothing thinks of another name, and no reason is ever written. The figures are in
-[`results/2026-12-27.without-model.json`](results/2026-12-27.without-model.json).
-
-Two days earlier another AI model, with a web browser and no part in this build's rules, wrote reasons for 79 of the
-largest leads. On the 53 leads both have looked at, both explain 18, only the earlier reasons explain 18, and 17 stay open either way.
-The agents miss more because they can read only the notes in their library and the grant records, not the web. The earlier reasons
-were not checked by an auditor either.
-
-## How it fits together
+## How it works
 
 ```mermaid
 flowchart LR
@@ -208,18 +142,6 @@ flowchart LR
   a2 -->|raises or leaves alone| meko
   meko -->|traces| pages[Pages, report and replay]
 ```
-
-| What happens | Where Meko keeps it |
-|---|---|
-| 7,686 Question Period notes are put on the shelf | documents in the knowledge base of a separate datapack |
-| An agent opens a case. The same run and lead always open the same one, so a stopped run can carry on | conversation, with its run and session |
-| It keeps the lead, its rows and its query. The investigator also keeps every question it put to the model, word for word | artifact |
-| It answers, and keeps every search, test and thought behind the answer with its time | a turn, with its plan, reasoning and steps |
-| The investigator writes a reason | memory of its own, marked as proposed |
-| The sealer seals it | memory promoted to the shared knowledge base |
-| Any agent looks for a reason that might fit | knowledge base search. Only sealed reasons count, and an agent can't seal its own |
-
-The investigator asks shared memory before it thinks, so a reason sealed for one lead saves the work on the next.
 
 ### The learning loop
 
@@ -247,7 +169,34 @@ In the final run the agents tested a reason on the records 2,920 times and searc
 The code is short: [`memory.py`](quittance/memory.py) is everything that talks to Meko, and
 [`agents.py`](quittance/agents.py) is where the two meet.
 
-## A sealed reason is never taken on trust
+### Where each thing is kept in Meko
+
+| What happens | Where Meko keeps it |
+|---|---|
+| 7,686 Question Period notes are put on the shelf | documents in the knowledge base of a separate datapack |
+| An agent opens a case. The same run and lead always open the same one, so a stopped run can carry on | conversation, with its run and session |
+| It keeps the lead, its rows and its query. The investigator also keeps every question it put to the model, word for word | artifact |
+| It answers, and keeps every search, test and thought behind the answer with its time | a turn, with its plan, reasoning and steps |
+| The investigator writes a reason | memory of its own, marked as proposed |
+| The sealer seals it | memory promoted to the shared knowledge base |
+| Any agent looks for a reason that might fit | knowledge base search. Only sealed reasons count, and an agent can't seal its own |
+
+### What the language model does
+
+[Gemma 4 12B](https://huggingface.co/google/gemma-4-12B-it-qat-q4_0-gguf) runs on the same machine, through llama.cpp. There is no
+key and no account, and nothing leaves the computer. The agents can't work without it:
+
+| Agent | What it asks the model | What the model never decides |
+|---|---|---|
+| Investigator | What should I search for? Does this note say the program was extended? What else might this organization be called? Is this later name the same one? Did the department write other names this way? | Whether the quote is real, whether the note names the program, whether the new name is in the records |
+| Sealer | How could this reason be wrong? | Whether the source holds the sentence. It opens the source itself |
+| Second auditor | Does a reason written about another lead make sense for mine? | Whether the reason still holds on the records |
+
+Run with `--without-model`, the same audit raises 1,274 leads and explains none. The checks still work. Nothing reads the notes,
+nothing thinks of another name, and no reason is ever written. The figures are in
+[`results/2026-12-27.without-model.json`](results/2026-12-27.without-model.json).
+
+### A sealed reason is never taken on trust
 
 Each time a reason is used, it has to hold in the records:
 
@@ -263,83 +212,40 @@ In a separate copy of the audit, the reason that explained the most was withdraw
 Only those were made again, and all 9 came back as open leads. Each one's steps, before and after, are in
 [`results/2026-12-27.drill.json`](results/2026-12-27.drill.json).
 
-## How well it was measured
+## Other countries
 
-All of this is counted from what the agents kept in Meko, in [`results/2026-12-27.json`](results/2026-12-27.json) and
-[`results/2026-12-27.traces.jsonl`](results/2026-12-27.traces.jsonl), one case to a line.
+Any country will do if it publishes its grants with their changes. Canada came first because its file is free, holds every amendment beside the
+original, and comes with public notes that explain its programs. The United States came second. It needed its own loader, reading of the
+records, check, sources and wording. The shared memory, the model, the traces and the replay stayed the same files.
 
-- **Replay.** Each of the second auditor's 1,274 decisions was made again by following its recorded steps, with every test repeated on
-  the records. 1,274 came out the same. The model's answers are taken from the trace, not asked again.
-- **Search.** The reason that held was the first result for all 34 explained leads. Afterwards every open
-  lead was tested against every sealed reason, not only the ones its search returned. It had missed none.
-- **Checks on the model.** 14 quotes were looked up in their source and 3 didn't hold up. The sealer refused 3 of 13 reasons. In
-  this run the second auditor agreed with the records every time. In an earlier try it kept two leads open that the records alone
-  would have let go.
-- **Stopped halfway.** The run was stopped on purpose and started again. It read the finished cases back from their traces and
-  carried on.
-- **Answers used twice.** After each try, every sealed reason was read again by the AI model that helped write this code. It found two
-  resting on the wrong source and one short name that could mean two bodies, so three checks were added and the run was repeated.
-  Questions already answered word for word were not asked again. Each reused answer is marked `kept` in its trace, and the times given are what it first took.
-- **Repeated from the start.** The whole audit was run again in an empty datapack. It explained the same 34 leads. Meko's search doesn't
-  order passages in exactly the same way each time, so 18 of its 504 questions were new and went to the model. One program's reason was
-  written from a different note, and the sealer refused a fourth reason the first run never wrote. Both lists are in
-  [`results/2026-12-27.repeat.json`](results/2026-12-27.repeat.json).
+[Two countries, and how to add a third](docs/countries.md) has the whole list, with Australia and the United Kingdom looked at next.
 
-## Run all of it
+## Where to look in the code
 
-You need Python 3.11, Postgres 16, Meko and 10 GB of memory. The grants file is about 2 GB, and the model 7 GB.
+About 3,500 lines of Python and 400 of SQL. Each file opens with what it is for.
 
-    pip install -e '.[model]'
-    python -m quittance.fetch data/grants.csv                      # about ten minutes
-    python -m quittance.load data/grants.csv --db "$DATABASE_URL"
-    python -m quittance.library data/notes                         # fetches the notes and prints MEKO_LIBRARY_ID
-    curl -L -o gemma.gguf https://huggingface.co/google/gemma-4-12B-it-qat-q4_0-gguf/resolve/29d097773436b69ff9feafd636ab4cf873786537/gemma-4-12b-it-qat-q4_0.gguf
-    echo "93567e57a8fe10b23569b9d9ec38cd005deedf71e29477c421a4b83f418a538b  gemma.gguf" | sha256sum -c
+| To see | Read |
+|---|---|
+| One audit from start to finish, and how a stopped one carries on | [`run.py`](quittance/run.py) |
+| The auditors and the sealer | [`agents.py`](quittance/agents.py) |
+| The investigator, and what it asks the model | [`investigate.py`](quittance/investigate.py), [`thinking.py`](quittance/thinking.py) |
+| What a reason is, and how it is tested on the records | [`reasons.py`](quittance/reasons.py) |
+| Everything that talks to Meko | [`memory.py`](quittance/memory.py) |
+| What is kept of each decision, and how it is replayed | [`trace.py`](quittance/trace.py) |
+| What a lead costs with and without a sealed reason | [`cost.py`](quittance/cost.py) |
+| The fixed checks | [`checks.py`](quittance/checks.py), [`sql/`](sql) |
+| What belongs to one country | [`country.py`](quittance/country.py) and the files it names |
+| The audit report and the website | [`report.py`](quittance/report.py), [`site.py`](quittance/site.py) |
 
-    export QUITTANCE_MODEL=gemma.gguf MEKO_DATAPACK_ID=... MEKO_LIBRARY_ID=...
-    python -m quittance.run dec-27                                 # stop it at any point and run it again
-    python -m quittance.report dec-27 results/2026-12-27.json
-    python -m quittance.site results/2026-12-27.json site
+    pip install -e '.[test]'
+    TEST_DATABASE_URL=postgresql://localhost/a_scratch_database pytest      # needs Postgres. The model and Meko have stand-ins
 
-The United States audit is the same commands with `QUITTANCE_COUNTRY=us`, a database and a datapack of its own, and two other downloads:
+The same tests run on every push. They drop and recreate a schema named `grants` in that database, and their rows are made up.
 
-    export QUITTANCE_COUNTRY=us
-    python -m quittance.usaspending data/us/grants.csv             # reads 1.8 GB, keeps 340 MB
-    python -m quittance.load data/us/grants.csv --db "$DATABASE_URL" --only "one agency"
-    python -m quittance.library data/us/notices
-    python -m quittance.run us-dec-29 --notes data/us/notices
-    python -m quittance.report us-dec-29 results/us-2026-12-29.json
-    python -m quittance.site results/us-2026-12-29.json site/us
-
-Canada's run asked the model 519 questions, 146 minutes of thinking on four ordinary processor cores. To repeat it
-without the model, set `QUITTANCE_ANSWERS=results/2026-12-27.answers.jsonl` instead of `QUITTANCE_MODEL`. A question that isn't
-in that file is never guessed at, and a lead that needs one stays open. Run that way, it explained the same 34.
-
-To look into one decision:
-
-    quittance explain results/2026-12-27.json d7ee13cc7e1a      # needs neither Meko nor Postgres
-    quittance replay dec-27 d7ee13cc7e1a
-    quittance recall dec-27 QUITTANCE --because "..."
-
-## What the records need before they can be trusted
-
-- `agreement_value` restates the total on every amendment, so rows are never summed.
-- Many departments publish each amendment under a new reference number. Rows are joined by the department's own agreement
-  number, and by the ending of the reference where that number is missing.
-- Older records are numbered only by their line in one quarter's list. They can't be joined to later amendments, so they are
-  shown on a lead's page but left out of its total.
-- Four departments publish the change on each amendment instead of the new total. Their largest single amount is used, so
-  their totals are a minimum, and they are left out of the growth check.
-- 19,701 rows carry a business number that fails its own check digit, such as 999999999. Those are ignored.
-- A row with no business number takes the one published with exactly the same name, if there is only one. Each lead's page
-  says how many of its agreements rest on a name match.
-
-## What it won't answer
+## What it can't tell you
 
 Whether a contract was competed, whether organizations share directors, whether money came back around, and whether a
 project delivered. The file holds nothing that could settle these, so Quittance refuses them.
-
-## Whose decisions these are
 
 AI agents wrote and sealed every reason here. No real auditor has checked them. The reasons in
 [`review/`](review/2026-12-25.json) were written two days earlier by another AI model with a web browser. They are kept only as
@@ -350,13 +256,6 @@ something to compare the agents with, and the agents never see them.
 A quittance is an old word for a release from a debt, and for the receipt that proves it. The medieval Exchequer cut each payment
 across a hazel stick and split it down its length. When the two halves met and the notches ran true, the account was settled.
 The sticks here are cut to the lead's real value on the Exchequer's scale of widths.
-
-## Tests
-
-    pip install -e '.[test]'
-    TEST_DATABASE_URL=postgresql://localhost/a_scratch_database pytest
-
-The tests drop and recreate a schema named `grants` in that database. Their rows are made up.
 
 ## Licence
 
