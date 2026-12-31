@@ -8,7 +8,7 @@ Set QUITTANCE_COUNTRY to choose one. Canada is used when it isn't set.
 import datetime as dt
 import os
 import re
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from importlib import import_module
 from typing import Callable
 from urllib.parse import quote
@@ -47,6 +47,7 @@ class Country:
     rows: str = ""                              # how many published rows were loaded, as the pages say it
     paper: str = "note"                         # what one of its sources is called
     shelf: str = ""                             # and how many sources the library holds
+    suits: Callable[[dict, dict], bool] | None = None   # can this source be about this lead at all? Asked in code, before the model reads it
     credit: str = ""                            # what the pages say about where the records come from
     number: Callable[[dict], str] = lambda r: r["ref_number"]   # what a published row is called on a page
     grew: str = ("This agreement was first published at {first}. After {amendments} amendment{s} it stands at {current}, "
@@ -75,16 +76,12 @@ COUNCILS = ("nserc-crsng", "sshrc-crsh", "cihr-irsc")
 CANADA = Country(
     key="canada", name="Canada", grants="Canadian government grants", schema="schema.sql", loader="load", library="library",
     checks=("grew_by_amendment", "went_quiet"),
-    # A budget explains the agreements amended after it, so a program's agreements from different years can have different reasons.
-    group=lambda f: (f.get("program"), (f.get("last_amended") or "")[:4]), busy=1,
-    how_chosen=("Of the leads that an extension or a new name could explain, the {largest} largest from each check, and the largest in "
-                "every program for every year in which its agreements were last amended. Leads about a grant to one named person were left out."),
-    searching=("\n\nYou can search {n:,} passages: notes that departments wrote to brief their ministers, and what every federal budget "
-               "since 2016 gives money to. They talk about programs and almost never name a recipient. Write two or three short searches, about the "
-               "program only, that would find whether it was renewed, extended or given more money. First write the program's own name in full, with any initials in it "
+    searching=("\n\nYou can search {n:,} notes that departments wrote to brief their ministers. The notes talk about programs and "
+               "almost never name a recipient. Write two or three short searches, about the program only, that would find whether it "
+               "was renewed, extended or given more money. First write the program's own name in full, with any initials in it "
                "spelled out, and leave out the project's title."),
     reading=("The money goes out under the program '{program}' at {department}. One of its agreements started on {starts_on} and "
-             "was amended until it was worth far more.\n\n{opens}:\n\n{text}\n\n"
+             "was amended until it was worth far more.\n\nA note written for the minister on {date}:\n\n{text}\n\n"
              "Does this note say that this program, by name or as a stream of it, extended agreements it already had, or was itself "
              "renewed, extended or given more money for more years? That is enough to explain why its agreements grow by amendment. "
              "The note won't name the recipient, and it doesn't need to. It has to be the same program: a different program that "
@@ -102,6 +99,25 @@ CANADA = Country(
             "Licence – Canada</a>.</p>"),
     # The research councils publish a grant to a university under the name of the researcher who holds it.
     is_person=lambda name, kind, org: not ORGANIZATION.search(name) and (kind == "P" or (org in COUNCILS and name.count(",") == 1)))
+
+# The same records with another shelf beside them: what the federal budgets give money to. It is for the leads a first run left open.
+CANADA_BUDGETS = replace(
+    CANADA, key="canada-budgets", library="budgets", checks=("grew_by_amendment",), paper="budget", shelf="1,707 budget measures",
+    how_chosen=("Every open lead whose program a budget names in the two years before its last amendment, where the budget says for which "
+                "years it pays and the agreement's added time falls inside them. Leads about a grant to one named person were left out."),
+    searching=("\n\nYou can search {n:,} measures from every federal budget since 2016. Each says what gets money, how much and for which years. "
+               "They talk about programs and almost never name a recipient. Write two or three short searches, about the program only, that "
+               "would find the money it was given. First write the program's own name in full, with any initials in it spelled out, and leave "
+               "out the project's title."),
+    reading=("The money goes out under the program '{program}' at {department}. One of its agreements started on {starts_on}, was due to end "
+             "on {first_end}, and was amended to run until {last_end} for more money.\n\nFrom the federal budget tabled on {date}:\n\n{text}\n\n"
+             "Does this budget give this program, by name, more money or more years? It has to be the same program: a new program, one that "
+             "sounds alike, or a wider subject that this program has something to do with doesn't count, and neither does money for one place, "
+             "one project or one organization.\n"
+             "If it does, copy the one sentence that gives the program the money into quote, word for word, and write the reason as one plain "
+             "sentence about the program that a stranger could follow, with the years, without mentioning the budget's page. If not, leave "
+             "quote and reason empty."),
+    suits=lambda note, facts: import_module(".budgets", __package__).suits(note, facts))
 
 UNITED_STATES = Country(
     key="us", name="the United States", grants="United States government grants", schema="united_states.sql", loader="usaspending",
@@ -141,7 +157,7 @@ UNITED_STATES = Country(
           "{current} in all, {times_larger:g} times as much."),
     two_rows="The last payment under the plan, and the last one after it was extended, for one grant from {where}.")
 
-COUNTRIES = {c.key: c for c in (CANADA, UNITED_STATES)}
+COUNTRIES = {c.key: c for c in (CANADA, CANADA_BUDGETS, UNITED_STATES)}
 
 
 def here() -> Country:

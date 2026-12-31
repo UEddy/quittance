@@ -6,6 +6,11 @@ The first auditor raises leads. The investigator looks for an ordinary explanati
 decides which of its reasons other agents may rely on. The second auditor starts again from the records, with those reasons.
 Everything they do goes into Meko as it happens, and nothing is kept here. Stop it at any point and run the same line again:
 it reads what is already decided under that name and carries on with the rest.
+
+  python -m quittance.run dec-27-names --after dec-27
+
+takes up only what an earlier run left open. It finds those leads in Meko, with every reason that was sealed then, and reads the ones the
+investigator had no time for. With another shelf (QUITTANCE_COUNTRY=canada-budgets) it reads those the new sources could be about.
 """
 import argparse
 import datetime as dt
@@ -30,15 +35,21 @@ from .reasons import read
 from .trace import same_lead
 
 LARGEST = 40
+SECOND_LOOK = ("Of the leads the first run left open: every organization that stopped appearing and hadn't been looked for, and the largest "
+               "lead of every program whose notes nobody had read. Leads about a grant to one named person were left out.")
+
+
+def explainable(leads: list, db) -> list:
+    """The leads an extension or a new name could explain, the largest first. A grant to one named person is nobody's to look into."""
+    people = {i for i, *who in db.execute(
+        "select row_id, recipient, recipient_type, owner_org from grants.rows where row_id = any(%s)",
+        (sorted({i for lead in leads for i in lead.row_ids}),)) if is_person(*who)}
+    return sorted((x for x in leads if not people & set(x.row_ids) and could_be_longer(x)), key=lambda x: -x.facts["current_value"])
 
 
 def chosen(leads: list, db) -> list:
     """What the investigator reads. The rule is fixed, so nobody picks leads that happen to work."""
-    people = {i for i, *who in db.execute(
-        "select row_id, recipient, recipient_type, owner_org from grants.rows where row_id = any(%s)",
-        (sorted({i for lead in leads for i in lead.row_ids}),)) if is_person(*who)}
-    leads = sorted((x for x in leads if not people & set(x.row_ids) and could_be_longer(x)), key=lambda x: -x.facts["current_value"])
-    place = here()
+    leads, place = explainable(leads, db), here()
     raised = Counter((x.check, place.group(x.facts)) for x in leads if x.check == "grew_by_amendment")
     picked, seen = [], Counter()
     for lead in leads:
@@ -47,6 +58,29 @@ def chosen(leads: list, db) -> list:
         seen[program] += 1
         seen[lead.check] += 1
         if seen[lead.check] <= LARGEST or first:
+            picked.append(lead)
+    return picked
+
+
+def left_open(memory, run: str) -> tuple[set[str], set[str]]:
+    """What an earlier run couldn't explain, and which leads its investigator read, going by what it kept in Meko."""
+    second = [c for c in memory.cases(run) if c["agent_id"] == "auditor-2" and c["message_count"]]
+    with ThreadPoolExecutor(12) as pool:
+        last = list(pool.map(lambda c: memory.turns(c["id"], "auditor-2")[-1]["metadata"], second))
+    return {t["lead"] for t in last if t["raised"]}, finished(memory, run, "investigator")
+
+
+def second_look(leads: list, read_before: set[str], db, sources: list) -> list:
+    """What is read of the leads an earlier run left open: with new sources, every lead one of them could be about. With the same ones,
+    every name nobody looked for, and one lead of every program whose notes nobody read."""
+    place, able = here(), explainable(leads, db)
+    if place.suits:
+        return [x for x in able if x.facts.get("program") and any(place.suits(s, x.facts) for s in sources)]
+    seen = {place.group(x.facts) for x in able if x.check == "grew_by_amendment" and x.id in read_before}
+    picked = [x for x in able if x.check != "grew_by_amendment" and x.id not in read_before]
+    for lead in able:
+        if lead.check == "grew_by_amendment" and lead.facts.get("program") and (group := place.group(lead.facts)) not in seen:
+            seen.add(group)
             picked.append(lead)
     return picked
 
@@ -127,6 +161,7 @@ def main():
     p.add_argument("--notes", type=Path, default=Path("data/notes"), help="where python -m quittance.library put the notes")
     p.add_argument("--without-model", action="store_true", help="show what is left when nothing thinks")
     p.add_argument("--keep-answers", type=Path, help="write every answer of the model to this file, to repeat the run without it")
+    p.add_argument("--after", metavar="RUN", help="take up what this earlier run, in the same datapack, left open")
     p.add_argument("--read", type=int, help="stop the investigator after this many leads")
     a = p.parse_args()
     dsn, meko, place = os.environ["DATABASE_URL"], Meko(), here()
@@ -135,11 +170,18 @@ def main():
     model = None if a.without_model else Model(keep=a.keep_answers)
     with psycopg.connect(dsn, autocommit=True) as db:
         leads = [lead for name in place.checks for lead in checks.run(db, name)]
-        read_these = chosen(leads, db)[:a.read]
+        how, sources = place.how_chosen, None if a.without_model else place.sources.fetch(a.notes)
+        if a.after:
+            still_open, read_before = left_open(meko, a.after)
+            leads = [x for x in leads if x.id in still_open]
+            read_these = second_look(leads, read_before, db, sources)[:a.read]
+            how = how if place.suits else SECOND_LOOK
+        else:
+            read_these = chosen(leads, db)[:a.read]
         print(f"{len(leads)} leads, {len(read_these)} to investigate", flush=True)
         done = sum(bool(c["message_count"]) for c in meko.cases(a.run) if c["agent_id"] != "runner")
         note(meko, a.run, "Carried on after a stop" if done else "Started", leads=len(leads), cases_done=done,
-             how_chosen=place.how_chosen.format(largest=LARGEST), model=model and model.about())
+             how_chosen=how.format(largest=LARGEST), **({"after": a.after} if a.after else {}), model=model and model.about())
 
         def finish(agent, before):
             note(meko, a.run, f"{agent} finished")
@@ -148,7 +190,7 @@ def main():
         finish("auditor-1", audit(leads, meko, "auditor-1", a.run, dsn))
         if model:
             shelf = Meko(datapack=os.environ["MEKO_LIBRARY_ID"])
-            notes = {place.sources.key(n): n for n in place.sources.fetch(a.notes)}
+            notes = {place.sources.key(n): n for n in sources}
             quiet = next((x for x in leads if x.check == "went_quiet"), None)
             later = quiet and LaterNames(db, quiet.facts["cutoff"])
             investigator = Investigator("investigator", db, meko, a.run, model, shelf, notes, later)

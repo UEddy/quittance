@@ -10,6 +10,7 @@ from . import checks
 from .agents import Agent, ask
 from .country import here
 from .model import NoAnswer
+from .programs import names
 from .reasons import NAME_RULES, Quittance, fits, renamed_pairs
 from .thinking import TEXT, describe, quoted_in, shape, squeezed
 from .trace import Trace
@@ -62,21 +63,6 @@ ONE_HABIT = ("Is this one habit in how the department wrote names, so that each 
 
 
 EXTENDED = re.compile(r"extend|extension|renew|additional|increas|prolong|top.?up|\$|over the next|more years", re.I)
-COMMON = {"program", "programme", "contribution", "contributions", "funding", "project", "projects", "support", "initiative", "stream",
-          "grants", "for", "and", "the", "with", "from", "in", "of", "to", "la", "le", "des", "de"}
-
-
-def names(passage: str, recorded: str, in_full: str = "", share: float = 0.75) -> bool:
-    """Does the passage name the program? Its recorded name counts, or that name with its initials spelled out."""
-    said, recorded = set(squeezed(passage).split()), re.sub(here().code, "", recorded)
-    recorded, in_full = ([w for w in squeezed(name).split() if w not in COMMON and len(w) > 1] for name in (recorded, in_full))
-    for own in (recorded, in_full if set(recorded) & set(in_full) else []):
-        if len(own) < 3:        # "Future Skills" has to stand there as a name, not as two words that happen to be in the text
-            if own and f" {' '.join(own)} " in f" {squeezed(passage)} ":
-                return True
-        elif sum(w in said for w in own) >= share * len(own):
-            return True
-    return False
 
 
 ANYONE = set("department of health public primary care state county city services service human community center centers and medical".split())
@@ -140,7 +126,7 @@ class Investigator(Agent):
         plan = self.think(trace, "what to search for", self.role, describe(lead) + self.place.searching.format(n=len(self.notes)),
                           SEARCHES, 200)
         due = lead.facts["first_end"]
-        first = [f"{program}: existing agreements have been extended", f"The budget proposes to provide more money for {program}"]
+        first = [f"{program}: existing agreements have been extended"]
         if self.place.kept_going:       # its sources are about one time, so the year is worth asking for
             year = int(due[:4])
             first = [f"{re.sub(self.place.code, '', program)} extension with funds {y}" for y in (year - 1, year, year + 1)]
@@ -160,8 +146,7 @@ class Investigator(Agent):
             note = self.notes[p["note"]]
             try:
                 said = self.think(trace, "whether a note explains it", self.role, self.place.reading.format(
-                    date=note["date_received"][:10], opens=note.get("opens") or f"A note written for the minister on {note['date_received'][:10]}",
-                    text=p["text"], **lead.facts), READ, 400, note=p["note"])
+                    date=note["date_received"][:10], text=p["text"], **lead.facts), READ, 400, note=p["note"])
             except NoAnswer as error:
                 dropped = f" One note was passed over, because the model gave no usable answer. {error}"
                 continue
@@ -195,6 +180,13 @@ class Investigator(Agent):
                     dropped = f" {why}"
                     continue
                 whole = whole and enough
+            paid = {}
+            if self.place.suits:        # a budget: the sentence itself has to name the years, and be about the whole program
+                paid = self.place.sources.pays_for(said["quote"], note["date_received"][:10])
+                if not whole or not paid:
+                    dropped = (" One budget's sentence doesn't say for which years the money is." if whole else
+                               f" One budget gives money to {said['program_the_note_is_about']}, which isn't the whole program.")
+                    continue
             if not whole and not mine and not names(lead.facts.get("title") or "", said["program_the_note_is_about"], share=0.5):
                 dropped = f" One note is about {said['program_the_note_is_about']}, which isn't the whole program or this project."
                 continue
@@ -205,7 +197,7 @@ class Investigator(Agent):
                 max_yearly_times=YEARLY_TIMES if whole else None, max_value=None if whole else lead.facts["current_value"],
                 started_to=note["date_received"][:10],
                 ran_until=(dt.date.fromisoformat(note["date_received"][:10]) - LOOKS_BACK).isoformat(),
-                **self.place.spans(note["date_received"][:10], *reach), **note.get("reach", {}), decided_on=dt.date.today().isoformat(),
+                **self.place.spans(note["date_received"][:10], *reach), **paid, decided_on=dt.date.today().isoformat(),
                 id=checks.digest([program if whole else lead.subject, p["note"], said["quote"]])[:12]), lead, trace, said["reason"])
             if written:
                 return written, why
@@ -214,11 +206,11 @@ class Investigator(Agent):
                       if len(passages) > 1 else "The one note on this program doesn't say it extended its agreements or was renewed.") + dropped
 
     def near(self, key: str, lead) -> bool:
-        """Whether a source is about the right time: a notice printed when the grant was due to end, or a budget from before the money
-        was added. A note to a minister can be from any time."""
+        """Whether a source can be about this lead, going by its dates: a notice printed when the grant was due to end, or a budget that
+        paid for the time that was added. A note to a minister can be from any time."""
         note, facts = self.notes[key], lead.facts
-        if reach := note.get("reach"):
-            return reach["amended_from"] <= facts["last_amended"] <= reach["amended_to"]
+        if self.place.suits:
+            return self.place.suits(note, facts)
         around = self.place.spans(note["date_received"][:10])
         return not around or around["due_from"] <= facts["first_end"] <= around["due_to"]
 

@@ -1,10 +1,10 @@
-"""The second shelf of the Canadian library: what each federal budget and economic update since 2016 gives money to.
+"""A second shelf for Canada: what each federal budget and economic update since 2016 gives money to.
 
-A minister's note often says what a program does and not why it carries on. A budget says who gets how much more, and for how many
-years. This reads the chapters from budget.canada.ca and keeps each measure, a heading and what stands under it, as one document.
-Tables and annexes are left out, because they repeat the measures in fewer words.
+A minister's note often says what a program does and not why it carries on. A budget says who gets how much more, and for which years.
+This reads the chapters from budget.canada.ca and keeps each measure, a heading and what stands under it, as one document. Tables and
+annexes are left out, because they repeat the measures in fewer words.
 
-The library puts them beside the notes:  python -m quittance.library data/notes
+  QUITTANCE_COUNTRY=canada-budgets python -m quittance.library data/budgets
 """
 import datetime as dt
 import html
@@ -15,6 +15,9 @@ import urllib.parse
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+
+from .programs import in_full, sentences
+from .reasons import too_late
 
 SITE = "https://www.budget.canada.ca/"
 # The day each one was tabled, and where its table of contents is.
@@ -41,8 +44,40 @@ TABLED = {
 }
 CHAPTER = re.compile(r'href="([^"#?]*/)?((?:ch|chap|p)-?\d+-en\.html)')
 GIVES = re.compile(r"\$\s?[\d,.]+\s*(million|billion)", re.I)
-OWNER = "fin"
-YEARS = 2           # A house rule: a budget can explain an agreement amended in the two years after it, and none amended before it.
+SHELF = "federal-budgets"
+YEARS = 2       # A house rule: a budget can explain an agreement amended in the two years after it, and none amended before it.
+
+NUMBERS = dict(zip("one two three four five six seven eight nine ten eleven twelve".split(), range(1, 13)))
+OVER = re.compile(rf"\bover (?:the )?(?:next |following |coming )?(\d+|{'|'.join(NUMBERS)})(?:-| )years?\b(?:,? (?:starting|beginning) in (\d{{4}}))?", re.I)
+IN_YEAR = re.compile(r"\b(\d{4})[-–](?:\d{4}|\d{2})\b")
+FOR_GOOD = re.compile(r"\bongoing\b|\bper year (?:after|there)|\beach year (?:after|there)", re.I)
+
+
+def funded_years(sentence: str, tabled: str) -> tuple[str, str] | None:
+    """The first and last day of the fiscal years a sentence gives money for, or None if it names none.
+
+    A fiscal year runs from April to March. "Over two years", with no start, is counted from the year the budget was tabled in.
+    """
+    spans = [(int(start or tabled[:4]), int(NUMBERS.get(n.lower(), n) if not n.isdigit() else n)) for n, start in OVER.findall(sentence)]
+    years = [first + more for first, n in spans for more in (0, n - 1)] or [int(y) for y in IN_YEAR.findall(sentence)]
+    if not years:
+        return None
+    return f"{min(years)}-04-01", "2100-03-31" if FOR_GOOD.search(sentence) else f"{max(years) + 1}-03-31"
+
+
+def pays_for(sentence: str, tabled: str) -> dict:
+    """The part of a reason that says which agreements a budget's sentence can explain. Empty if the sentence gives no years."""
+    years = funded_years(sentence, tabled)
+    until = (dt.date.fromisoformat(tabled) + dt.timedelta(days=365 * YEARS + 1)).isoformat()
+    return {"amended_from": tabled, "amended_to": until, "funded_from": years[0], "funded_to": years[1]} if years else {}
+
+
+def suits(measure: dict, facts: dict) -> bool:
+    """Could this measure be why an agreement grew? The program is named, and the time that was added is time the budget paid for."""
+    if not in_full(facts["program"], text(measure)):
+        return False
+    spans = [pays_for(s, measure["date_received"]) for s in sentences(measure["response_en"]) if GIVES.search(s)]
+    return any(span and not too_late(span, facts) for span in spans)
 
 
 def page(address: str) -> str:
@@ -92,10 +127,24 @@ def fetch(out: Path) -> list[dict]:
     notes = []
     for (day, name, chapter), source in zip(wanted, pages):
         for heading, whole in measures(source):
-            until = dt.date.fromisoformat(day) + dt.timedelta(days=365 * YEARS + 1)
-            notes.append({"reference_number": f"{name} {len(notes) + 1}", "title_en": f"{name}: {heading}", "date_received": day, "question_en": "",
-                          "response_en": whole, "background_en": "", "owner_org": OWNER, "address": chapter,
-                          "opens": f"What the {name} says, tabled on {day}", "reach": {"amended_from": day, "amended_to": until.isoformat()}})
+            notes.append({"number": f"{len(notes) + 1:04}", "title_en": f"{name}: {heading}", "date_received": day, "response_en": whole,
+                          "address": chapter})
     out.mkdir(parents=True, exist_ok=True)
     kept.write_text(json.dumps(notes, ensure_ascii=False), encoding="utf-8")
     return notes
+
+
+def key(measure: dict) -> str:
+    return f"{measure['number']}_{measure['date_received']}"
+
+
+def worth_reading(measure: dict) -> bool:
+    return bool(measure["response_en"])
+
+
+def text(measure: dict) -> str:
+    return f"# {measure['title_en']} ({measure['date_received']})\n\n{measure['response_en']}"
+
+
+def address(measure: dict) -> str:
+    return measure["address"]

@@ -1,7 +1,7 @@
-"""The library the investigator reads: every Question Period note the Government of Canada has published, and its budgets.
+"""The library the investigator reads: every Question Period note the Government of Canada has published.
 
-Departments write these notes to brief their minister, and publish them under the Open Government Licence. The budgets are described in
-budgets.py. This fetches the notes from open.canada.ca's own data service and puts each one into Meko's knowledge base, in a datapack of its own so that
+Departments write these notes to brief their minister, and publish them under the Open Government Licence. This fetches
+them from open.canada.ca's own data service and puts each one into Meko's knowledge base, in a datapack of its own so that
 a search for shared reasons never has to compete with 7,000 documents.
 
   python -m quittance.library data/notes
@@ -18,7 +18,6 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 
-from . import budgets
 from .country import here
 from .fetch import SERVICE
 from .memory import Meko
@@ -29,10 +28,6 @@ AGENT, SHELF = "librarian", "question-period-notes"
 
 
 def fetch(out: Path) -> list[dict]:
-    return minister_notes(out) + budgets.fetch(out)
-
-
-def minister_notes(out: Path) -> list[dict]:
     kept = out / "notes.json"
     if kept.exists():
         return json.loads(kept.read_text())
@@ -67,7 +62,7 @@ def text(note: dict) -> str:
 
 
 def address(note: dict) -> str:
-    return note.get("address") or f"https://search.open.canada.ca/qpnotes/record/{note['owner_org']}%2C{urllib.parse.quote(note['reference_number'], safe='')}"
+    return f"https://search.open.canada.ca/qpnotes/record/{note['owner_org']}%2C{urllib.parse.quote(note['reference_number'], safe='')}"
 
 
 def fill(meko: Meko, notes: list[dict], out: Path, say=print):
