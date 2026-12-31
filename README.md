@@ -180,7 +180,7 @@ The two meet in [`agents.py`](quittance/agents.py).
 | The sealer seals it, and every agent can find it | Memory promoted to shared knowledge | `memory_promote` |
 | Any agent looks for a reason that might fit | Knowledge base search. Only sealed reasons count | `knowledgebase_search` |
 
-Each call is a few lines in [`memory.py`](quittance/memory.py).
+The calls are in [`memory.py`](quittance/memory.py), and [`library.py`](quittance/library.py) fills the shelf.
 
 ### What the language model does
 
