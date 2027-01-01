@@ -2,7 +2,7 @@ select 'agreement:' || l.owner_org || '/' || l.agreement || '/' || l.recipient_k
        l.recipient, l.recipient_key, l.department, l.program, l.title, l.ref_number,
        f.value as first_value, l.value as current_value,
        round(l.value / f.value, 2) as times_larger, l.amendment as amendments,
-       l.starts_on, f.ends_on as first_end, l.ends_on as last_end, l.amended_on as last_amended,
+       l.starts_on, f.ends_on as first_end, l.ends_on as last_end,
        case when f.ends_on >= f.starts_on and l.ends_on >= l.starts_on then
          round((l.value / (l.ends_on - l.starts_on + 1)) / (f.value / (f.ends_on - f.starts_on + 1)), 2)
        end as yearly_times,

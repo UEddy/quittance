@@ -12,7 +12,6 @@ from .report import load
 WHAT = {
     "names": "Reading {read} leads that nobody had opened explained {explained}.",
     "register": "A new source, the government’s lists of charities, explained {explained} that no search of the grant records had found.",
-    "budgets": "Another new source, every federal budget since 2016, explained {explained} of the {read} leads it could be about.",
 }
 ORDER = list(WHAT)
 

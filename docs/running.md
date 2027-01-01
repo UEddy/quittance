@@ -19,12 +19,12 @@ datapack and nothing else from the first run:
 
     python -m quittance.run dec-27-names --after dec-27 --notes data/notes
 
-The same can be done with another shelf. Each has a library of its own, and the run reads only the open leads that its sources could be about:
+The same can be done with another shelf. It has a library of its own, and the run reads only the open leads that its sources could be about:
 
-    export QUITTANCE_COUNTRY=canada-budgets                        # or canada-register
-    python -m quittance.library data/budgets                       # prints another MEKO_LIBRARY_ID. Keep the run's MEKO_DATAPACK_ID
-    python -m quittance.run dec-27-budgets --after dec-27 --notes data/budgets
-    python -m quittance.report dec-27-budgets results/2026-12-27.budgets.json
+    export QUITTANCE_COUNTRY=canada-register
+    python -m quittance.library data/register                      # prints another MEKO_LIBRARY_ID. Keep the run's MEKO_DATAPACK_ID
+    python -m quittance.run dec-27-register --after dec-27 --notes data/register
+    python -m quittance.report dec-27-register results/2026-12-27.register.json
 
 Results named after the first run's file are shown beside it when the pages are built.
 

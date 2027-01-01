@@ -7,8 +7,8 @@ import datetime as dt
 import re
 
 from . import checks
+from .country import here
 from .model import NoAnswer
-from .programs import names
 from .reasons import Quittance
 from .thinking import TEXT, describe, quoted_in, shape, squeezed
 
@@ -38,6 +38,24 @@ HOW_FAR = ("A notice printed on {date} says:\n\n{text}\n\nIn a few words, say wh
            f"'{DONE}', as in 'provided' or 'was awarded', or that '{COMING}', as in 'is extending' or 'will provide'?")
 
 EXTENDED = re.compile(r"extend|extension|renew|additional|increas|prolong|top.?up|\$|over the next|more years", re.I)
+
+COMMON = {"program", "programme", "contribution", "contributions", "funding", "project", "projects", "support", "initiative", "stream",
+          "grants", "for", "and", "the", "with", "from", "in", "of", "to", "la", "le", "des", "de"}
+
+
+def names(passage: str, recorded: str, in_full: str = "", share: float = 0.75) -> bool:
+    """Does the passage name the program? Its recorded name counts, or that name with its initials spelled out."""
+    said, recorded = set(squeezed(passage).split()), re.sub(here().code, "", recorded)
+    recorded, in_full = ([w for w in squeezed(name).split() if w not in COMMON and len(w) > 1] for name in (recorded, in_full))
+    for own in (recorded, in_full if set(recorded) & set(in_full) else []):
+        if len(own) < 3:        # "Future Skills" has to stand there as a name, not as two words that happen to be in the text
+            if own and f" {' '.join(own)} " in f" {squeezed(passage)} ":
+                return True
+        elif sum(w in said for w in own) >= share * len(own):
+            return True
+    return False
+
+
 ANYONE = set("department of health public primary care state county city services service human community center centers and medical".split())
 
 
@@ -67,7 +85,7 @@ class WhyItGrew:
         if self.place.kept_going:       # its sources are about one time, so the year is worth asking for
             year = int(due[:4])
             first = [f"{re.sub(self.place.code, '', program)} extension with funds {y}" for y in (year - 1, year, year + 1)]
-        found = [p for p in self.look_up(trace, [*first, *plan["searches"]]) if p["note"] in self.notes and self.near(p["note"], lead)]
+        found = [p for p in self.look_up(trace, [*first, *plan["searches"]]) if p["note"] in self.notes and self.near(p["note"], due)]
         called = self.agencys_name(lead, found, trace) if self.place.kept_going else ""
 
         def names_it(text):
@@ -117,13 +135,6 @@ class WhyItGrew:
                     dropped = f" {why}"
                     continue
                 whole = whole and enough
-            paid = {}
-            if self.place.suits:        # a budget: the sentence itself has to name the years, and be about the whole program
-                paid = self.place.sources.pays_for(said["quote"], note["date_received"][:10])
-                if not whole or not paid:
-                    dropped = (" One budget's sentence doesn't say for which years the money is." if whole else
-                               f" One budget gives money to {said['program_the_note_is_about']}, which isn't the whole program.")
-                    continue
             if not whole and not mine and not names(lead.facts.get("title") or "", said["program_the_note_is_about"], share=0.5):
                 dropped = f" One note is about {said['program_the_note_is_about']}, which isn't the whole program or this project."
                 continue
@@ -134,7 +145,7 @@ class WhyItGrew:
                 max_yearly_times=YEARLY_TIMES if whole else None, max_value=None if whole else lead.facts["current_value"],
                 started_to=note["date_received"][:10],
                 ran_until=(dt.date.fromisoformat(note["date_received"][:10]) - LOOKS_BACK).isoformat(),
-                **self.place.spans(note["date_received"][:10], *reach), **paid, decided_on=dt.date.today().isoformat(),
+                **self.place.spans(note["date_received"][:10], *reach), decided_on=dt.date.today().isoformat(),
                 id=checks.digest([program if whole else lead.subject, p["note"], said["quote"]])[:12]), lead, trace, said["reason"])
             if written:
                 return written, why
@@ -142,14 +153,10 @@ class WhyItGrew:
         return None, (f"None of the {len(passages)} closest notes on this program says it extended its agreements or was renewed."
                       if len(passages) > 1 else "The one note on this program doesn't say it extended its agreements or was renewed.") + dropped
 
-    def near(self, key: str, lead) -> bool:
-        """Whether a source can be about this lead, going by its dates: a notice printed when the grant was due to end, or a budget that
-        paid for the time that was added. A note to a minister can be from any time."""
-        note, facts = self.notes[key], lead.facts
-        if self.place.suits:
-            return self.place.suits(note, facts)
-        around = self.place.spans(note["date_received"][:10])
-        return not around or around["due_from"] <= facts["first_end"] <= around["due_to"]
+    def near(self, note: str, due: str) -> bool:
+        """Printed around the time the grant was due to end, in a country whose sources are about one time. Anywhere else, any time."""
+        around = self.place.spans(self.notes[note]["date_received"][:10])
+        return not around or around["due_from"] <= due <= around["due_to"]
 
     def agencys_name(self, lead, found, trace) -> str:
         """What the agency calls the program in its own notices, if one of the titles the search returned says so."""

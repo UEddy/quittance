@@ -1,4 +1,4 @@
-"""A third shelf for Canada: the names each registered charity has gone by, from the government's yearly lists of charities.
+"""A second shelf for Canada: the names each registered charity has gone by, from the government's yearly lists of charities.
 
 When an organization takes a name that shares no word with its old one, no search of the grant records will find it. The list of charities
 gives every charity one number for life, so two names under one number are one organization. This reads the list for some of the years since

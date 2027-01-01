@@ -48,10 +48,6 @@ class Quittance:
     due_from: str | None = None         # only agreements first due to end in this span, where a source is about one group of them
     due_to: str | None = None
     max_extra_days: int | None = None   # and kept going no longer than this
-    amended_from: str | None = None     # only agreements last amended in this span, after a budget gave the money
-    amended_to: str | None = None
-    funded_from: str | None = None      # and only where the time that was added is inside the years the money was for
-    funded_to: str | None = None
     sealed_by: str | None = None        # the agent that checked it. Never the one that wrote it
     decided_on: str = field(default_factory=lambda: dt.date.today().isoformat())
     id: str = field(default_factory=lambda: uuid.uuid4().hex[:12])
@@ -152,9 +148,7 @@ def fits(c: Quittance, lead: Lead, db) -> tuple[bool, str]:
 
 
 def _out_of_reach(c: Quittance, lead: Lead) -> str:
-    """Where a source is about one time, why this lead isn't from it."""
-    if c.amended_from and (why := too_late({k: getattr(c, k) for k in ("amended_from", "amended_to", "funded_from", "funded_to")}, lead.facts)):
-        return why
+    """Where a source is about grants that were due to end around one time, why this lead isn't one of them."""
     if not c.due_from:
         return ""
     due, end = lead.facts["first_end"], lead.facts["last_end"]
@@ -162,17 +156,6 @@ def _out_of_reach(c: Quittance, lead: Lead) -> str:
         return f"The source was printed at another time, and this one was due to end on {due}."
     if (dt.date.fromisoformat(end) - dt.date.fromisoformat(due)).days > c.max_extra_days:
         return f"It was kept going until {end}, longer than one extension explains."
-    return ""
-
-
-def too_late(span: dict, facts: dict) -> str:
-    """A budget's money explains an agreement if it was amended soon after, to run on through years that money was for. Why this isn't one."""
-    amended, due, end = (str(facts.get(k)) for k in ("last_amended", "first_end", "last_end"))
-    if not span["amended_from"] <= amended <= span["amended_to"]:
-        return f"The money was given on {span['amended_from']}, and this one was last amended on {amended}."
-    day_before = (dt.date.fromisoformat(span["funded_from"]) - dt.timedelta(days=1)).isoformat()
-    if not (day_before <= due and end <= span["funded_to"]):
-        return f"The money was for {span['funded_from'][:4]} to {span['funded_to'][:4]}, and this one was kept going from {due} to {end}."
     return ""
 
 

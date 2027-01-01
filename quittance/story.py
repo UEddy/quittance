@@ -9,7 +9,7 @@ from .tally import tally
 from .telling import AGENT, clock, many, steps_of, took
 
 HABITS = {"drop_before_dash": "initials before names", "was_cut_short": "names cut short"}
-LATER = {"names": "A second look", "register": "With the lists of charities", "budgets": "With the federal budgets"}
+LATER = {"names": "A second look", "register": "With the lists of charities"}
 TIMES = {1: "once", 2: "twice"}
 FOLLOWED = "d7ee13cc7e1a"   # the World Trade Organization: everyone knows it didn't disappear
 

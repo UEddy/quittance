@@ -1,4 +1,4 @@
-"""The third Canadian shelf: charities that changed name, and a lead that only their number can settle."""
+"""The second Canadian shelf: charities that changed name, and a lead that only their number can settle."""
 import pytest
 from conftest import FakeLibrary, row
 from test_trace import thinking

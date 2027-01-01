@@ -100,26 +100,7 @@ CANADA = Country(
     # The research councils publish a grant to a university under the name of the researcher who holds it.
     is_person=lambda name, kind, org: not ORGANIZATION.search(name) and (kind == "P" or (org in COUNCILS and name.count(",") == 1)))
 
-# The same records with another shelf beside them: what the federal budgets give money to. It is for the leads a first run left open.
-CANADA_BUDGETS = replace(
-    CANADA, key="canada-budgets", library="budgets", checks=("grew_by_amendment",), paper="budget", shelf="1,707 budget measures",
-    how_chosen=("Every open lead whose program a budget names in the two years before its last amendment, where the budget says for which "
-                "years it pays and the agreement's added time falls inside them. Leads about a grant to one named person were left out."),
-    searching=("\n\nYou can search {n:,} measures from every federal budget since 2016. Each says what gets money, how much and for which years. "
-               "They talk about programs and almost never name a recipient. Write two or three short searches, about the program only, that "
-               "would find the money it was given. First write the program's own name in full, with any initials in it spelled out, and leave "
-               "out the project's title."),
-    reading=("The money goes out under the program '{program}' at {department}. One of its agreements started on {starts_on}, was due to end "
-             "on {first_end}, and was amended to run until {last_end} for more money.\n\nFrom the federal budget tabled on {date}:\n\n{text}\n\n"
-             "Does this budget give this program, by name, more money or more years? It has to be the same program: a new program, one that "
-             "sounds alike, or a wider subject that this program has something to do with doesn't count, and neither does money for one place, "
-             "one project or one organization.\n"
-             "If it does, copy the one sentence that gives the program the money into quote, word for word, and write the reason as one plain "
-             "sentence about the program that a stranger could follow, with the years, without mentioning the budget's page. If not, leave "
-             "quote and reason empty."),
-    suits=lambda note, facts: import_module(".budgets", __package__).suits(note, facts))
-
-# And a register that knows what an organization is called now, for names that stopped.
+# The same records with another shelf beside them, for the leads a first run left open: a register that knows what a charity is called now.
 CANADA_REGISTER = replace(
     CANADA, key="canada-register", library="register", checks=("went_quiet",), paper="register", shelf="the lists of charities",
     how_chosen="Every open lead about an organization that the government's lists of charities show under more than one name.",
@@ -163,7 +144,7 @@ UNITED_STATES = Country(
           "{current} in all, {times_larger:g} times as much."),
     two_rows="The last payment under the plan, and the last one after it was extended, for one grant from {where}.")
 
-COUNTRIES = {c.key: c for c in (CANADA, CANADA_BUDGETS, CANADA_REGISTER, UNITED_STATES)}
+COUNTRIES = {c.key: c for c in (CANADA, CANADA_REGISTER, UNITED_STATES)}
 
 
 def here() -> Country:

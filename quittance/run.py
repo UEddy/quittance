@@ -10,7 +10,7 @@ it reads what is already decided under that name and carries on with the rest.
   python -m quittance.run dec-27-names --after dec-27
 
 takes up only what an earlier run left open. It finds those leads in Meko, with every reason that was sealed then, and reads the ones the
-investigator had no time for. With another shelf (QUITTANCE_COUNTRY=canada-budgets or canada-register) it reads those the new sources could be about.
+investigator had no time for. With another shelf (QUITTANCE_COUNTRY=canada-register) it reads those the new source could be about.
 """
 import argparse
 import datetime as dt
