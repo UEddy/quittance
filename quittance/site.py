@@ -170,9 +170,23 @@ ASKED = {"sole_source": "Was this awarded without a competition?", "shared_direc
          "money_loops": "Did the money come back around?", "results_delivered": "Did the project deliver?"}
 
 
-def reasons_page(data: dict) -> str:
+def reasons_page(data: dict, now: dict) -> str:
+    """The first audit's reasons, then those a later look added. Each keeps its own count."""
+    first, later = articles(data, data["quittances"]), articles(now, {i: q for i, q in now["quittances"].items() if i not in data["quittances"]})
+    more = f"""<section class="table-cloth"><h1>{len(later)} more from a second look</h1>
+<p class="says">These were written and sealed in the same way, about leads the first audit had left open.</p></section>
+<div class="sheet reasons">{''.join(later)}</div>""" if later else ""
+    return page("Sealed reasons: Quittance", f"""<section class="table-cloth"><h1>{len(first)} sealed reasons</h1>
+<p class="says">The investigator wrote each one from a published source, and the sealer checked it before anyone else could use it. A reason
+never silences a lead by itself. It is tested on the records and thought about each time.</p></section>
+<div class="sheet reasons">{''.join(first)}</div>{turned_down(data, data["refused"])}{more}{turned_down(
+        data, {i: q for i, q in now["refused"].items() if i not in data["refused"]}, " more", "refused-later")}""", kind="reasons")
+
+
+def articles(data: dict, quittances: dict) -> list[str]:
+    """One sealed reason after another, the one that explained the most first."""
     items = []
-    for q in data["quittances"].values():
+    for q in quittances.values():
         used = [r for r in data["leads"] if r["quittance"] == q["id"]]
         if not used:
             continue
@@ -185,21 +199,17 @@ def reasons_page(data: dict) -> str:
 <dl><dt>Covers</dt><dd>{covers(q)}</dd><dt>Rests on</dt><dd>{proof(q['evidence'])}</dd></dl>
 <details><summary>{many(len(used), 'lead')} explained{f', {len(new)} of them never read by the investigator' if new else ''}</summary>
 <ul class="used">{''.join(f'<li><a href="lead/{r["lead"]}.html">{escape(r["facts"]["recipient"])}</a> {money(r["facts"]["current_value"])}</li>' for r in used)}</ul></details></article>"""))
-    items.sort(key=lambda x: -x[0])
-    return page("Sealed reasons: Quittance", f"""<section class="table-cloth"><h1>{len(items)} sealed reasons</h1>
-<p class="says">The investigator wrote each one from a published source, and the sealer checked it before anyone else could use it. A reason
-never silences a lead by itself. It is tested on the records and thought about each time.</p></section>
-<div class="sheet reasons">{''.join(i for _, i in items)}</div>{turned_down(data)}""", kind="reasons")
+    return [html for _, html in sorted(items, key=lambda x: -x[0])]
 
 
-def turned_down(data: dict) -> str:
+def turned_down(data: dict, refused: dict, more: str = "", place: str = "refused") -> str:
     """The reasons the sealer refused stay in view. Seeing them is how anyone can tell whether it was too strict."""
-    if not data["refused"]:
+    if not refused:
         return ""
     names = {r["lead"]: r["facts"]["recipient"] for r in data["leads"]}
     items = "".join(f'<li><p><a href="lead/{q["trace"]["lead"]}.html">{escape(names[q["trace"]["lead"]])}</a>. {escape(q["because"])}</p>'
-                    f'<p class="quiet">The sealer: {escape(q["seal"]["why"])}</p></li>' for q in data["refused"].values())
-    return f"""<div class="sheet"><section class="wide" id="refused"><h2>{many(len(data["refused"]), "reason")} the sealer refused</h2>
+                    f'<p class="quiet">The sealer: {escape(q["seal"]["why"])}</p></li>' for q in refused.values())
+    return f"""<div class="sheet"><section class="wide" id="{place}"><h2>{len(refused)}{more} {"reason" if len(refused) == 1 else "reasons"} the sealer refused</h2>
 <p>No other agent ever saw these, and their leads are still open.</p><ul class="refusals">{items}</ul></section></div>"""
 
 
@@ -237,7 +247,7 @@ def build(data: dict, results: Path, db, out: Path):
         (out / "index.html").write_text(index(data, now))
         (out / "follow.html").write_text(follow_page(data, rows))
         (out / "404.html").write_text(lost())
-    (out / "reasons.html").write_text(reasons_page(now))
+    (out / "reasons.html").write_text(reasons_page(data, now))
     (out / "report.html").write_text(report_page(data, results.stem, now))
     kept = [x for p in (results, *beside(results)) for x in (p, p.with_suffix(".traces.jsonl"))]
     for made in (*kept, results.with_suffix(".drill.json"), results.with_suffix(".repeat.json")):
