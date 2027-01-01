@@ -14,6 +14,20 @@ You need Python 3.11, Postgres 16, Meko and 10 GB of memory. The grants file is 
     python -m quittance.report dec-27 results/2026-12-27.json
     python -m quittance.site results/2026-12-27.json site
 
+A second look takes up what that run left open. It finds the open leads in Meko, with every reason sealed so far, so it needs the same
+datapack and nothing else from the first run:
+
+    python -m quittance.run dec-27-names --after dec-27 --notes data/notes
+
+The same can be done with another shelf. Each has a library of its own, and the run reads only the open leads that its sources could be about:
+
+    export QUITTANCE_COUNTRY=canada-budgets                        # or canada-register
+    python -m quittance.library data/budgets                       # prints another MEKO_LIBRARY_ID. Keep the run's MEKO_DATAPACK_ID
+    python -m quittance.run dec-27-budgets --after dec-27 --notes data/budgets
+    python -m quittance.report dec-27-budgets results/2026-12-27.budgets.json
+
+Results named after the first run's file are shown beside it when the pages are built.
+
 The United States audit is the same commands with `QUITTANCE_COUNTRY=us`, a database and a datapack of its own, and two other downloads:
 
     export QUITTANCE_COUNTRY=us
