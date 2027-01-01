@@ -42,9 +42,10 @@ def test_what_a_second_look_explains_is_kept_apart_from_the_first_run(db, fill, 
 
     again = second_look([stopped], read_before, db, None)
     second = one_run(db, meko, model, "two", [stopped], again)
-    both = later.add(first, second)
+    both = later.add(first, second, "names")
     assert second["figures"]["replayed_the_same"] == 1 and (both["looks"][0]["read"], both["looks"][0]["explained"]) == (1, 1)
     assert [r["raised_shared"] for r in both["leads"]] == [False, False] and [r["raised_shared"] for r in first["leads"]] == [False, True]
+    assert later.told(both["looks"][0]) == "Reading 1 leads that nobody had opened explained 1."
     assert both["figures"] == first["figures"] and len(both["quittances"]) == 2
 
     lead = next(r for r in both["leads"] if r["lead"] == stopped.id)

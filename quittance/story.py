@@ -9,6 +9,7 @@ from .tally import tally
 from .telling import AGENT, clock, many, steps_of, took
 
 HABITS = {"drop_before_dash": "initials before names", "was_cut_short": "names cut short"}
+LATER = {"names": "A second look", "register": "With the lists of charities", "budgets": "With the federal budgets"}
 TIMES = {1: "once", 2: "twice"}
 FOLLOWED = "d7ee13cc7e1a"   # the World Trade Organization: everyone knows it didn't disappear
 
@@ -76,11 +77,10 @@ def since(now: dict | None, name: str) -> str:
     out = ""
     for look in (now or {}).get("looks", []):
         fig, how = look["figures"], next((d["how_chosen"] for d in look["diary"] if d.get("how_chosen")), "")
-        out += f"""<section class="wide"><h2>A second look, {day(fig["began"])}</h2>
-<p>The agents took up the {look["leads"]:,} leads left open. What they were and which had been read came out of Meko, and so did every reason sealed
-before. {how} That made {look["read"]} to read.</p>
-<p>They explained {look["explained"]}. The sealer passed {many(look["sealed"], "new reason")} and refused {look["refused"] or "none"}. Working out one lead took
-{fig["per_investigation"]["seconds"]} seconds, on average. All {fig["replayed_the_same"]:,} decisions came out the same when replayed.</p></section>"""
+        out += f"""<section class="wide"><h2>{LATER[look["name"]]}, {day(fig["began"])}</h2>
+<p>The agents took up {look["leads"]:,} leads left open. What they were and which had been read came out of Meko, and so did every reason sealed
+before. They read these {look["read"]}: {how[:1].lower() + how[1:]}</p>
+<p>They explained {look["explained"] or "none"}. The sealer passed {many(look["sealed"], "new reason")} and refused {look["refused"] or "none"}. All {fig["replayed_the_same"]:,} decisions came out the same when replayed.</p></section>"""
     return out
 
 

@@ -5,7 +5,6 @@
 import argparse
 import os
 import shutil
-from functools import reduce
 from html import escape
 from pathlib import Path
 
@@ -14,7 +13,7 @@ import psycopg
 from .abroad import front
 from .checks import REFUSED
 from .country import here
-from .later import add, beside
+from .later import beside, together, told
 from .lead_page import covers, lead_page, proof
 from .people import is_person, withheld
 from .page import OPEN, ROWS, day, money, page
@@ -65,17 +64,16 @@ def second_look(data: dict, leads: list[dict]) -> str:
     if not data.get("looks"):
         return ""
     since = [r for r in leads if r.get("raised_first") and not r["raised_shared"]]
-    alone = sum(not r["read_later"] for r in since)
-    read, sealed, refused = (sum(look[k] for look in data["looks"]) for k in ("read", "sealed", "refused"))
-    day_of = day(min(look["figures"]["began"] for look in data["looks"]))
-    big, rest = (since[:NAMED], since[NAMED:]) if len(since) > NAMED + 6 else (since, [])
-    more = field(rest, 21, "desk", True) + field(rest, 10, "phone", True) if rest else ""
+    quiet = [r for r in leads if r["check"] == "went_quiet"]
+    back = [r for r in quiet if not r["raised_shared"]]
+    share = sum(r["facts"]["current_value"] for r in back) / sum(r["facts"]["current_value"] for r in quiet)
+    began = min(look["figures"]["began"] for look in data["looks"])
     return f"""<section class="table-cloth wall later" id="later">
 <div class="count"><h2>A second look explained {len(since)} more</h2></div>
-<div class="key"><p>On {day_of} the same agents took up the {sum(r["raised_first"] for r in leads if "raised_first" in r):,} leads the first audit had left open. They
-found them in Meko, with every reason sealed so far, and read {read} that nobody had read before. The sealer passed {sealed} new reasons and refused
-{refused or "none"}. {f"{many(alone, 'lead')} {'was' if alone == 1 else 'were'} explained without being read at all. " if alone else ""}{sum(r["raised_shared"] for r in leads):,} are still open.</p></div>
-<div class="sides one"><section>{named(big, True)}{more}</section></div>
+<div class="key"><div><p>On {day(began)} the same agents came back to the {sum("raised_first" in r for r in leads):,} leads still open. They found them in Meko, with every
+reason already sealed. {" ".join(told(look) for look in data["looks"])}</p>
+<p>So of the {len(quiet)} organizations that seemed to disappear, {len(back)} never did. They hold {share:.0%} of the money in question.</p></div></div>
+<div class="sides one"><section>{named(since, True)}</section></div>
 </section>"""
 
 
@@ -215,7 +213,7 @@ def lost() -> str:
 
 
 def build(data: dict, results: Path, db, out: Path):
-    now = reduce(add, (load(p) for p in beside(results)), data)
+    now = together(results, data)
     out.mkdir(parents=True, exist_ok=True)
     (out / "lead").mkdir(exist_ok=True)
     for old in (out / "lead").glob("*.html"):
