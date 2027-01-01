@@ -53,3 +53,11 @@ def test_what_a_second_look_explains_is_kept_apart_from_the_first_run(db, fill, 
     html = lead_page(lead, both["quittances"], both["refused"], [], {})
     assert html.index("The second auditor</h3>") < html.index("The investigator, in a second look</h3>") < html.index(
         "The sealer</h3>") < html.index("The second auditor, in a second look</h3>")
+
+
+def test_a_lead_two_looks_have_explained_is_counted_once():
+    def run(raised):
+        return {"run": "r", "diary": [], "figures": {}, "quittances": {}, "refused": {}, "leads": [
+            {"lead": i, "raised_shared": r, "quittance": None if r else "q", "why": "", "investigated": False, "traces": []} for i, r in raised.items()]}
+    both = later.add(later.add(run({"a": True, "b": True}), run({"a": False, "b": True}), "names"), run({"a": False, "b": False}), "register")
+    assert [look["explained"] for look in both["looks"]] == [1, 1] and not any(r["raised_shared"] for r in both["leads"])

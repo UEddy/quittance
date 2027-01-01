@@ -32,16 +32,17 @@ def together(results: Path, first: dict) -> dict:
 
 
 def add(first: dict, later: dict, name: str) -> dict:
-    again, leads = {r["lead"]: r for r in later["leads"]}, []
+    again, leads, explained = {r["lead"]: r for r in later["leads"]}, [], 0     # one look can use what another has just sealed
     for r in first["leads"]:
         new = again.get(r["lead"])
         if new and r["raised_shared"]:
+            explained += not new["raised_shared"]
             r = {**r, "raised_first": True, "raised_shared": new["raised_shared"], "quittance": new["quittance"], "why": new["why"],
                  "read_later": r.get("read_later", False) or new["investigated"],
                  "later": [*r.get("later", []), *(t for t in new["traces"] if t["agent"] != "auditor-1")]}
         leads.append(r)
     look = {"name": name, "run": later["run"], "diary": later["diary"], "figures": later["figures"], "leads": len(later["leads"]),
             "read": sum(r["investigated"] for r in later["leads"]), "sealed": len(later["quittances"]), "refused": len(later["refused"]),
-            "explained": sum(not r["raised_shared"] for r in later["leads"])}
+            "explained": explained}
     return {**first, "leads": leads, "quittances": {**first["quittances"], **later["quittances"]},
             "refused": {**first["refused"], **later["refused"]}, "looks": [*first.get("looks", []), look]}
