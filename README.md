@@ -88,7 +88,7 @@ How the leads were chosen, and every check made on the result, is in [How it was
 
 It isn't for deciding that somebody did wrong. It clears what a published source can explain, and leaves the rest to a person.
 
-**What an office would pay for is the second look it doesn't have to take.** Working out one lead took the model 81 seconds. Using a reason
+**What an office would pay for is the investigation it doesn't have to repeat.** Working out one lead took the model 81 seconds. Using a reason
 that was already sealed took 22, and left a record of why the lead was dropped.
 
 | | What they get | Who pays |
