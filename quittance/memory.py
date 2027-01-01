@@ -1,4 +1,15 @@
-"""Shared memory. Meko is the only store: this file holds no cache of what was learned."""
+"""Everything Quittance asks of Meko. It is the only store: this file holds no cache of what was learned.
+
+  open_case              conversation_create          one case to a lead and agent. Opened again, it is the same case
+  record                 conversation_add_message     the answer, its reasoning and plan, and every step behind them
+  keep_file, file        artifact_put, artifact_get   the lead, its published rows and the query that found them
+  propose                memory_add                   a new reason. Only the agent that wrote it can see it
+  approve                memory_promote               the same reason, sealed, in the knowledge every agent searches
+  approved, passages     knowledgebase_search         sealed reasons, and passages of the government's own notes
+  cases, turns           conversation_list, _get      what a run has decided, for resuming, replays and reports
+
+The published records stay in Postgres. An agent takes a reason from here and tests it there.
+"""
 import base64
 import itertools
 import json

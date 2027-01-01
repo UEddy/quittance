@@ -2,6 +2,12 @@
 
 A quittance never silences a lead by itself. The agent finds it in shared memory, then checks it
 against the records: same check, same recipient or program, and the condition it was given still true.
+
+  Quittance     one reason: what it explains, the source it rests on, its limits, who wrote it and who sealed it
+  fits          tests a reason on a lead's own rows in Postgres, and says why it holds or doesn't
+  withdrawn_ids the reasons somebody has taken back since
+
+A reason can't carry code, a pattern or a query of its own, so nothing that is found in memory is ever run.
 """
 import datetime as dt
 import json

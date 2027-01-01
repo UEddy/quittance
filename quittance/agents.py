@@ -1,4 +1,16 @@
-"""Auditors raise leads. An investigator explains some, a sealer checks each reason, and every later auditor can use it."""
+"""Auditors raise leads. An investigator explains some, a sealer checks each reason, and every later auditor can use it.
+
+A lead is dropped only when three things agree, and each is kept as a step of the decision's trace:
+
+  1. Meko's search finds a sealed reason.                        Agent.explained, step "search"
+  2. The reason holds on this lead's own rows in Postgres.       reasons.fits, step "test"
+  3. The model says it makes sense here, and nobody withdrew it. Agent.judge, steps "think" and "withdrawn"
+
+The model isn't asked again about the very lead a reason was written for.
+
+The sealer never trusts the agent that wrote a reason. It looks the quote or the name up again itself, then asks how the
+reason could be wrong. An agent can't seal its own. The investigator is in investigate.py.
+"""
 from dataclasses import dataclass
 
 from . import checks

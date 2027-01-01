@@ -2,6 +2,12 @@
 
 A turn holds the question, the answer and why. Its steps hold every query, search and test behind them, with how long each
 took. The pages, the audit report and a replay are all built from this and from nothing else.
+
+  Trace.step             times one action and keeps what it found, or how it failed
+  replay                 follows a decision's recorded steps again and repeats every test on the records
+  records_unchanged      runs each check again and says which kept leads still come out the same
+
+A replay fails if the kept lead was changed, if a test now gives another result, or if the steps lead to another answer.
 """
 import json
 import time

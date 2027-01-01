@@ -228,9 +228,16 @@ Each time a reason is used, it has to hold in the records:
 Then the model is asked whether the reason makes sense for this lead. If a reason turns out to be wrong it is withdrawn, and the
 traces say which decisions rested on it, so only those are made again.
 
-In a separate copy of the audit, the reason that explained the most was withdrawn. The traces named the 9 decisions that rested on it.
-Only those were made again, and all 9 came back as open leads. Each one's steps, before and after, are in
-[`results/2026-12-27.drill.json`](results/2026-12-27.drill.json).
+### Explain it, replay it, resume it, take it back
+
+| To | Run | What happened here |
+|---|---|---|
+| Read how one decision was made | `quittance explain results/2026-12-27.json d7ee13cc7e1a` | Needs no database, no Meko and no model |
+| Follow its recorded steps again | `quittance replay dec-27 d7ee13cc7e1a` | 1,274 of 1,274 decisions came out the same |
+| Carry on after a stop | The same line that started the run | Stopped on purpose, it read 1,347 finished cases back from their traces and decided nothing twice |
+| Withdraw a wrong reason | `quittance recall dec-27 QUITTANCE --because "..."` | In a separate copy, the 9 decisions that rested on it were made again, and all 9 came back as open leads |
+
+Each of the 9, before and after, is in [`results/2026-12-27.drill.json`](results/2026-12-27.drill.json).
 
 ## Other countries
 
