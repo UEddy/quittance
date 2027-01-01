@@ -83,7 +83,7 @@ def whole_list(leads: list[dict]) -> str:
         f'<tr data-check="{r["check"]}" data-state="{"open" if r["raised_shared"] else "shut"}">'
         f'<td class="stick"><svg viewBox="0 0 37 11">{small(r["facts"]["current_value"], not r["raised_shared"], 0, 3)}</svg></td>'
         f'<td><a href="lead/{r["lead"]}.html">{escape(r["facts"]["recipient"])}</a><small>{escape(r["facts"][under] or "")}</small></td>'
-        f'{"" if one else f"<td>{OPEN[r["check"]]}</td>"}<td class="n">{money(r["facts"]["current_value"])}</td>'
+        + ("" if one else f'<td>{OPEN[r["check"]]}</td>') + f'<td class="n">{money(r["facts"]["current_value"])}</td>'
         f'<td>{"Still open" if r["raised_shared"] else "Explained"}</td></tr>' for r in leads)
     return f"""<section class="wide" id="leads"><h2>All {len(leads):,} leads</h2>
 <form id="find" class="find"><label>Find an organization or {under}<input type="search" name="q" autocomplete="off"></label>
