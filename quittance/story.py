@@ -79,7 +79,7 @@ def since(now: dict | None, name: str) -> str:
         fig, how = look["figures"], next((d["how_chosen"] for d in look["diary"] if d.get("how_chosen")), "")
         out += f"""<section class="wide"><h2>{LATER[look["name"]]}, {day(fig["began"])}</h2>
 <p>The agents took up {look["leads"]:,} leads left open. What they were and which had been read came out of Meko, and so did every reason sealed
-before. {how} That made {look["read"]} to read.</p>
+before. Which to read was fixed by a rule: {how[:1].lower() + how[1:]} That made {look["read"]}.</p>
 <p>They explained {look["explained"] or "none"}. The sealer passed {many(look["sealed"], "new reason")} and refused {look["refused"] or "none"}. All {fig["replayed_the_same"]:,} decisions came out the same when replayed.</p></section>"""
     return out
 
