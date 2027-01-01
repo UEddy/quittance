@@ -2,7 +2,7 @@
 
 ## What shared memory changed
 
-These are the figures for Canada.
+These are the figures for Canada's first audit.
 
 | | Each auditor alone | With shared reasons |
 |---|---|---|
@@ -44,6 +44,33 @@ All of this is counted from what the agents kept in Meko, in [`results/2026-12-2
   largest leads. On the 53 leads both have looked at, both explain 18, only the earlier reasons explain 18, and 17 stay open either way.
   The agents miss more because they can read only the notes in their library and the grant records, not the web. The earlier reasons
   were not checked by an auditor either.
+
+## The second look
+
+On 1 January 2027 the agents came back to the 1,240 leads left open. They read the list of them, and which had been read before, from the
+same datapack in Meko. Nothing the first audit decided was changed, and every check on a reason stayed as it was.
+
+| | Reading unopened leads | The lists of charities |
+|---|---|---|
+| Open leads read | 228 | 6 |
+| Explained | 19 | 2 |
+| New reasons sealed, and refused | 19 and 4 | 2 and 0 |
+| Decisions replayed, and the same | 1,240 of 1,240 | 200 of 200 |
+
+The 228 were chosen by rule before the run: every organization that stopped appearing and hadn't been looked for, and the largest lead of
+every program whose notes nobody had read. All 19 explained are organizations. None of the programs was. The 6 are every open lead about an
+organization that the lists of charities show under more than one name.
+
+It was tried first on a copy of the datapack, and then run on the audit itself. Both explained the same 21 leads. The results are beside the
+first audit's, in [`results/2026-12-27.names.json`](../results/2026-12-27.names.json) and
+[`results/2026-12-27.register.json`](../results/2026-12-27.register.json), each with its traces.
+
+Two ideas were tried and dropped:
+
+- **Federal budgets.** 1,707 measures were read. 44 leads fitted one by program and by date. The investigator found that none of them
+  explained the lead it was read for, only that the program had been given money.
+- **The program ended.** A program that stops would explain why an organization stops appearing. Once later money from any other
+  department was counted, this held for no lead at all.
 
 ## What the records need before they can be trusted
 

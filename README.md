@@ -43,9 +43,27 @@ exactly three grants in that program due to end that day, and all three were kep
 
 Three of the 73 are only partly explained. [What it took to add a country](docs/countries.md) says which and why.
 
+### A second look
+
+Meko holds every lead an audit left open, so the agents can come back to them. On 1 January 2027 they took up the 1,240 open leads in Canada
+where the first audit had stopped, with every sealed reason already on the shelf.
+
+| What they tried | Leads read | Explained |
+|---|---|---|
+| Reading leads that nobody had opened | 228 | 19 |
+| A new source, the government's lists of charities | 6 | 2 |
+
+The Canadian Association for Community Living seems to disappear from the records. The lists of charities show that its number now belongs to
+Inclusion Canada, which is still funded. No search of the grant records had found that.
+
+216 organizations seemed to disappear. 37 of them never did, and they hold 45% of the money in question.
+
+That makes **55 of the 1,274 leads**. Everywhere else, a figure of 34 is the first audit's, and so are the figures in the demo video. Federal
+budgets were tried as a source too. They explained none of the 44 leads they could have been about, so they aren't used.
+
 ### What sharing saves
 
-These are the figures for Canada.
+These are the figures for Canada's first audit.
 
 | | Each auditor alone | With shared reasons |
 |---|---|---|
@@ -91,8 +109,8 @@ case that uses it. Anyone can open the record behind a closed case. If a reason 
 be found and made again.
 
 **This is still a plan.** Quittance has no customers, and no price has been tested. It has never been tried on bank alerts, which would need
-their own rules and sources. Shared reasons explained 34 of 1,274 leads in Canada and 73 of 1,382 in the United States, about 3% and 5%.
-Raising that share is the first job, and more sources are the first thing to try: the agents have one shelf of them in each country so far.
+their own rules and sources. Reasons explain 55 of 1,274 leads in Canada and 73 of 1,382 in the United States, about 4% and 5%.
+Raising that share is the first job. Most of what is left are agreements that grew, and no source tried so far says why.
 
 ## How to use it
 
@@ -154,7 +172,8 @@ Meko calls its context self-learning. Here each run teaches the next one, and ev
 4. **Share.** What survives is promoted with `memory_promote` into the datapack's knowledge, where every agent's search finds it.
 5. **Use.** The next agent tests the rule on its own lead. The 10 sealed reasons saved the investigator 10 of its own investigations in
    the same run, and explained 12 leads it never opened.
-6. **Unlearn.** A reason that turns out to be wrong is withdrawn the same way it was shared, and the traces find what rested on it.
+6. **Come back.** A later run finds the leads still open in Meko, and which of them nobody has read. The second look explained 21 more.
+7. **Unlearn.** A reason that turns out to be wrong is withdrawn the same way it was shared, and the traces find what rested on it.
 
 ### How Postgres and Meko work together
 
@@ -223,7 +242,7 @@ records, check, sources and wording. The shared memory, the model, the traces an
 
 ## Where to look in the code
 
-About 3,500 lines of Python and 400 of SQL. Each file opens with what it is for.
+About 3,800 lines of Python and 400 of SQL. Each file opens with what it is for.
 
 | To see | Read |
 |---|---|
@@ -231,6 +250,7 @@ About 3,500 lines of Python and 400 of SQL. Each file opens with what it is for.
 | The auditors and the sealer | [`agents.py`](quittance/agents.py) |
 | The investigator | [`investigate.py`](quittance/investigate.py) |
 | How it looks into an agreement that grew, and a name that stopped | [`grew.py`](quittance/grew.py), [`moved.py`](quittance/moved.py) |
+| How a second look adds to the audit before it | [`later.py`](quittance/later.py), [`register.py`](quittance/register.py) |
 | What a reason is, and how it is tested on the records | [`reasons.py`](quittance/reasons.py) |
 | Everything that talks to Meko | [`memory.py`](quittance/memory.py) |
 | What is kept of each decision, and how it is replayed | [`trace.py`](quittance/trace.py) |

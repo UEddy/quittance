@@ -18,6 +18,7 @@ A second look takes up what that run left open. It finds the open leads in Meko,
 datapack and nothing else from the first run:
 
     python -m quittance.run dec-27-names --after dec-27 --notes data/notes
+    python -m quittance.report dec-27-names results/2026-12-27.names.json
 
 The same can be done with another shelf. It has a library of its own, and the run reads only the open leads that its sources could be about:
 
@@ -40,7 +41,7 @@ The United States audit is the same commands with `QUITTANCE_COUNTRY=us`, a data
 
 Canada's run asked the model 519 questions, 146 minutes of thinking on four ordinary processor cores. To repeat it
 without the model, set `QUITTANCE_ANSWERS=results/2026-12-27.answers.jsonl` instead of `QUITTANCE_MODEL`. A question that isn't
-in that file is never guessed at, and a lead that needs one stays open. Run that way, it explained the same 34.
+in that file is never guessed at, and a lead that needs one stays open. Run that way, it explained the same 34. The second look's answers are kept the same way, in `results/2026-12-27.later.answers.jsonl`.
 
 To look into one decision:
 
